@@ -66,7 +66,26 @@
     }
   }
 
-  // ---- 2. Menu: underline the section you are reading ----------------
+  // ---- 2. Phones: tuck the header away while scrolling down ----------
+  var header = document.querySelector('.site-header');
+  var small = window.matchMedia('(max-width: 760px)');
+  var lastY = window.scrollY, pending = false;
+  if (header) window.addEventListener('scroll', function () {
+    if (pending) return;
+    pending = true;
+    requestAnimationFrame(function () {
+      pending = false;
+      var y = window.scrollY, dy = y - lastY;
+      if (!small.matches || y < 120) header.classList.remove('is-tucked');
+      else if (dy > 6) header.classList.add('is-tucked');      // reading down
+      else if (dy < -6) header.classList.remove('is-tucked');  // heading back up
+      if (Math.abs(dy) > 6) lastY = y;
+    });
+  }, { passive: true });
+  // keyboard users tabbing into the menu always see it
+  if (header) header.addEventListener('focusin', function () { header.classList.remove('is-tucked'); });
+
+  // ---- 3. Menu: underline the section you are reading ----------------
   var nav = document.querySelector('.site-header nav');
   if (!nav || !('IntersectionObserver' in window)) return;
   var links = {};

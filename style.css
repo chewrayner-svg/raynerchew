@@ -364,6 +364,15 @@ strong { color: var(--text); font-weight: 500; }
   scrollbar-color: var(--rule) transparent;
 }
 .carousel:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+/* Soft fade on an edge that has more cards behind it, so it's obvious the row scrolls */
+.carousel {
+  --fade-l: 3rem; --fade-r: 3rem;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent);
+          mask-image: linear-gradient(to right, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent);
+}
+.carousel.at-start { --fade-l: 0px; }
+.carousel.at-end { --fade-r: 0px; }
+.carousel:focus-visible { -webkit-mask-image: none; mask-image: none; }   /* don't hide the focus ring */
 .pitch-card {
   scroll-snap-align: start;
   background: var(--surface);
@@ -519,6 +528,9 @@ article blockquote { margin: 1.5rem 0; padding-left: 1.25rem; border-left: 2px s
   .post-list li { grid-template-columns: 1fr; gap: 0.15rem; }
   .site-header nav { gap: 0.4rem 1.1rem; }
   .nav-indicator { display: none; }   /* the menu wraps onto two lines on phones */
+  /* on phones the two-line header slides away while reading, and back on scrolling up */
+  .site-header { transition: transform 280ms var(--ease-out); }
+  .site-header.is-tucked { transform: translateY(-100%); }
   .hero--globe { grid-template-columns: 1fr; gap: 0.5rem; }
   .hero-globe { justify-self: center; max-width: 21rem; margin-top: 1rem; }
 }

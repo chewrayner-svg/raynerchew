@@ -28,7 +28,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet">
 
   <!-- "?v=2" is a version tag: bump it whenever style.css changes so visitors get the new file straight away -->
-  <link rel="stylesheet" href="style.css?v=6">
+  <link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
   <header class="site-header">
@@ -379,13 +379,16 @@
       function update() {
         btns[0].disabled = track.scrollLeft < 4;
         btns[1].disabled = track.scrollLeft + track.clientWidth > track.scrollWidth - 4;
+        // fade whichever edge still has cards hidden behind it
+        track.classList.toggle('at-start', btns[0].disabled);
+        track.classList.toggle('at-end', btns[1].disabled);
       }
       track.addEventListener('scroll', update, { passive: true });
       window.addEventListener('resize', update);
       update();
     });
   </script>
-  <script src="main.js?v=1" defer></script>
+  <script src="main.js?v=2" defer></script>
   <script type="module" src="globe.js?v=1"></script>
 </body>
 </html>
