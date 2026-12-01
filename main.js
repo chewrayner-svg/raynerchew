@@ -1,0 +1,101 @@
+// main.js: scroll reveals and the "you are here" line under the menu.
+// Everything here is an enhancement: if this file fails to load, the page reads exactly the same.
+
+(function () {
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ---- 1. Reveal sections as they scroll into view --------------------
+  // Groups of items (cards, timeline rows, awards) cascade in with a short stagger.
+  var groups = [
+    '.cards > .card',
+    '.carousel > .pitch-card',
+    '.timeline > li',
+    '.diamonds > li',
+    '.facts > *',
+    '.contact-links > li',
+  ];
+  var targets = [];
+
+  document.querySelectorAll('.section').forEach(function (section) {
+    section.querySelectorAll(':scope > .label, :scope > .content > p, :scope > .content > .carousel-head').forEach(function (el) {
+      targets.push(el);
+    });
+  });
+  groups.forEach(function (selector) {
+    var parents = new Map();
+    document.querySelectorAll(selector).forEach(function (el) {
+      var i = parents.get(el.parentNode) || 0;
+      parents.set(el.parentNode, i + 1);
+      el.style.setProperty('--stagger', Math.min(i, 6) * 60 + 'ms'); // 60ms apart, capped
+      targets.push(el);
+    });
+  });
+  var portrait = document.querySelector('.portrait');
+
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        var el = entry.target;
+        el.classList.add('is-in');
+        io.unobserve(el);
+        // once it has arrived, hand the element back to its normal styles (e.g. card hover)
+        if (el !== portrait) el.addEventListener('transitionend', function done(e) {
+          if (e.propertyName !== 'opacity') return;
+          el.classList.remove('reveal', 'is-in');
+          el.style.removeProperty('--stagger');
+          el.removeEventListener('transitionend', done);
+        });
+      });
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.05 });
+
+    targets.forEach(function (el) { el.classList.add('reveal'); io.observe(el); });
+
+    if (portrait) {
+      portrait.classList.add('reveal-clip');
+      // once the wipe has finished, drop the clip so the shadow shows again
+      portrait.addEventListener('transitionend', function (e) {
+        if (e.propertyName === 'clip-path') portrait.classList.add('is-done');
+      });
+      io.observe(portrait);
+    }
+  }
+
+  // ---- 2. Menu: underline the section you are reading ----------------
+  var nav = document.querySelector('.site-header nav');
+  if (!nav || !('IntersectionObserver' in window)) return;
+  var links = {};
+  nav.querySelectorAll('a[href^="#"]').forEach(function (a) { links[a.getAttribute('href').slice(1)] = a; });
+  var bar = document.createElement('span');
+  bar.className = 'nav-indicator';
+  bar.setAttribute('aria-hidden', 'true');
+  nav.appendChild(bar);
+
+  var current = null;
+  function moveTo(a) {
+    if (a === current) return;
+    if (current) current.classList.remove('is-current');
+    current = a;
+    if (!a) { bar.classList.remove('is-on'); return; }
+    a.classList.add('is-current');
+    // position with transform only (no layout work): a 1px bar scaled to the link's width
+    bar.style.transform = 'translateX(' + a.offsetLeft + 'px) scaleX(' + a.offsetWidth + ')';
+    bar.style.top = (a.offsetTop + a.offsetHeight + 4) + 'px';
+    bar.classList.add('is-on');
+  }
+
+  // A section counts as "current" when it crosses a line ~40% down the screen
+  var spy = new IntersectionObserver(function (entries) {
+    entries.forEach(function (entry) {
+      if (entry.isIntersecting) moveTo(links[entry.target.id] || null);
+    });
+  }, { rootMargin: '-40% 0px -59% 0px' });
+  document.querySelectorAll('main [id]').forEach(function (s) { if (links[s.id]) spy.observe(s); });
+  var hero = document.querySelector('.hero');
+  if (hero) new IntersectionObserver(function (entries) {
+    if (entries[0].isIntersecting) moveTo(null);
+  }, { rootMargin: '-40% 0px -59% 0px' }).observe(hero);
+
+  window.addEventListener('resize', function () { var a = current; current = null; moveTo(a); });
+  if (reduce) bar.classList.add('no-motion');
+})();

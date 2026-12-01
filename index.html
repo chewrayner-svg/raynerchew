@@ -15,7 +15,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet">
 
   <!-- "?v=2" is a version tag: bump it whenever style.css changes so visitors get the new file straight away -->
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
   <header class="site-header">
@@ -37,25 +37,29 @@
     <main>
       <!-- ============ HERO ============ -->
       <div class="hero">
-        <p class="eyebrow label">Oxford &amp; Singapore</p>
-        <h1>Rayner Chew</h1>
-        <p class="lede">
-          Final-year Economics &amp; Management at Oxford, from Singapore.
-          I spend my time somewhere between investing in companies and building them.
-        </p>
-        <div class="interests">
-          <span class="label">Interested in</span>
-          <span>Finance</span><span class="sep">/</span>
-          <span>Entrepreneurship</span><span class="sep">/</span>
-          <span>Getting better at AI, every day</span>
+        <div class="hero-text">
+          <p class="eyebrow label">Oxford &amp; Singapore</p>
+          <h1>Rayner Chew</h1>
+          <p class="lede">
+            Final-year Economics &amp; Management at Oxford, from Singapore.
+            I spend my time somewhere between investing in companies and building them.
+          </p>
+          <div class="interests">
+            <span class="label">Interested in</span>
+            <span>Finance</span><span class="sep">/</span>
+            <span>Entrepreneurship</span><span class="sep">/</span>
+            <span>Getting better at AI, every day</span>
+          </div>
+          <!-- Delete this block if you'd rather not show your values -->
+          <div class="interests">
+            <span class="label">Guided by</span>
+            <span>Curiosity</span><span class="sep">/</span>
+            <span>Creativity</span><span class="sep">/</span>
+            <span>Collaboration</span>
+          </div>
         </div>
-        <!-- Delete this block if you'd rather not show your values -->
-        <div class="interests">
-          <span class="label">Guided by</span>
-          <span>Curiosity</span><span class="sep">/</span>
-          <span>Creativity</span><span class="sep">/</span>
-          <span>Collaboration</span>
-        </div>
+        <!-- The globe is drawn by globe.js; it is decorative, so screen readers skip it -->
+        <div class="hero-globe" aria-hidden="true"></div>
       </div>
 
       <!-- ============ 01 ABOUT ============ -->
@@ -368,5 +372,7 @@
       update();
     });
   </script>
+  <script src="main.js?v=1" defer></script>
+  <script type="module" src="globe.js?v=1"></script>
 </body>
 </html>

@@ -1,0 +1,281 @@
+// globe.js: the dotted globe in the hero.
+// Land is drawn as dots (sampled from images/land.png), with arcs linking the
+// places in the story: Singapore → Oxford → Hong Kong.
+// Purely decorative: if WebGL or the CDN is unavailable, the hero simply has no globe.
+
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js';
+
+const PLACES = [
+  { name: 'Singapore', lat: 1.35, lon: 103.82 },
+  { name: 'Oxford', lat: 51.75, lon: -1.26 },
+  { name: 'Hong Kong', lat: 22.32, lon: 114.17 },
+];
+const ROUTES = [[0, 1], [1, 2]];           // indexes into PLACES
+const HOME = { lon: 58, lat: 24 };         // the view the globe rests on (Europe to Asia)
+
+const host = document.querySelector('.hero-globe');
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
+
+function toVec(lat, lon, r = 1) {
+  const phi = THREE.MathUtils.degToRad(90 - lat);
+  const theta = THREE.MathUtils.degToRad(lon + 180);
+  return new THREE.Vector3(-r * Math.sin(phi) * Math.cos(theta), r * Math.cos(phi), r * Math.sin(phi) * Math.sin(theta));
+}
+
+function cssColor(name) {
+  return new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue(name).trim());
+}
+
+async function loadLandDots() {
+  const img = new Image();
+  img.src = new URL('images/land.png', document.baseURI).href;
+  await img.decode();
+  const c = document.createElement('canvas');
+  c.width = img.width; c.height = img.height;
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(img, 0, 0);
+  const { data } = ctx.getImageData(0, 0, c.width, c.height);
+  const isLand = (lat, lon) => {
+    const x = Math.min(c.width - 1, Math.floor((lon + 180) / 360 * c.width));
+    const y = Math.min(c.height - 1, Math.floor((90 - lat) / 180 * c.height));
+    return data[(y * c.width + x) * 4] > 127;
+  };
+  // Evenly spread points over the sphere (Fibonacci lattice), keep the ones on land
+  const N = 16000, golden = Math.PI * (3 - Math.sqrt(5)), pts = [];
+  for (let i = 0; i < N; i++) {
+    const y = 1 - (i / (N - 1)) * 2;
+    const lat = THREE.MathUtils.radToDeg(Math.asin(y));
+    const lon = ((THREE.MathUtils.radToDeg(golden * i) % 360) + 540) % 360 - 180;
+    if (isLand(lat, lon)) pts.push(toVec(lat, lon));
+  }
+  return pts;
+}
+
+function arcPoints(a, b, segments = 64) {
+  const va = toVec(a.lat, a.lon), vb = toVec(b.lat, b.lon);
+  const angle = va.angleTo(vb), pts = [];
+  for (let i = 0; i <= segments; i++) {
+    const t = i / segments;
+    const p = va.clone().multiplyScalar(Math.sin((1 - t) * angle))
+      .add(vb.clone().multiplyScalar(Math.sin(t * angle)))
+      .divideScalar(Math.sin(angle));
+    pts.push(p.multiplyScalar(1 + Math.sin(t * Math.PI) * angle * 0.18)); // lift the middle
+  }
+  return pts;
+}
+
+// Round, depth-faded points: dots on the far side of the globe fade out
+const dotMaterial = (color, size, opacity = 1) => new THREE.ShaderMaterial({
+  transparent: true,
+  depthWrite: false,
+  uniforms: { uColor: { value: color }, uSize: { value: size }, uOpacity: { value: opacity } },
+  vertexShader: `
+    uniform float uSize;
+    varying float vFacing;
+    void main() {
+      vec4 mv = modelViewMatrix * vec4(position, 1.0);
+      vFacing = dot(normalize(normalMatrix * position), normalize(-mv.xyz));
+      gl_PointSize = uSize;
+      gl_Position = projectionMatrix * mv;
+    }`,
+  fragmentShader: `
+    uniform vec3 uColor;
+    uniform float uOpacity;
+    varying float vFacing;
+    void main() {
+      vec2 c = gl_PointCoord - 0.5;
+      float d = length(c);
+      if (d > 0.5) discard;
+      float edge = smoothstep(0.5, 0.35, d);
+      float depth = smoothstep(-0.15, 0.35, vFacing) * 0.85 + 0.15;
+      gl_FragColor = vec4(uColor, edge * depth * uOpacity);
+    }`,
+});
+
+async function init() {
+  if (!host) return;
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
+  } catch { return; }
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  renderer.setPixelRatio(dpr);
+  host.prepend(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 100);
+  camera.position.set(0, 0, 4.6);
+
+  const globe = new THREE.Group();
+  scene.add(globe);
+
+  // Land dots
+  const land = await loadLandDots();
+  const landGeo = new THREE.BufferGeometry().setFromPoints(land);
+  const landMat = dotMaterial(cssColor('--muted'), 2.4 * dpr, 0.9);
+  globe.add(new THREE.Points(landGeo, landMat));
+
+  // A page-coloured sphere just inside the dots hides the far side of the globe
+  const disc = new THREE.Mesh(new THREE.SphereGeometry(0.985, 64, 48),
+    new THREE.MeshBasicMaterial({ color: cssColor('--bg') }));
+  disc.renderOrder = -1;
+  globe.add(disc);
+
+  // Arcs, each drawn in on load
+  const arcs = ROUTES.map(([a, b]) => {
+    const pts = arcPoints(PLACES[a], PLACES[b]);
+    const geo = new THREE.BufferGeometry().setFromPoints(pts);
+    const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: cssColor('--brass'), transparent: true, opacity: 0.95 }));
+    geo.setDrawRange(0, 0);
+    globe.add(line);
+    // a small travelling light along the arc
+    const pulse = new THREE.Points(new THREE.BufferGeometry().setFromPoints([pts[0]]), dotMaterial(cssColor('--brass'), 5 * dpr));
+    globe.add(pulse);
+    return { pts, geo, line, pulse };
+  });
+
+  // City markers
+  const markerPts = PLACES.map(p => toVec(p.lat, p.lon, 1.005));
+  const markerMat = dotMaterial(cssColor('--accent'), 7 * dpr);
+  globe.add(new THREE.Points(new THREE.BufferGeometry().setFromPoints(markerPts), markerMat));
+
+  // HTML labels that follow the markers
+  const labels = PLACES.map(p => {
+    const el = document.createElement('span');
+    el.className = 'globe-label label';
+    el.textContent = p.name;
+    host.appendChild(el);
+    return el;
+  });
+
+  function applyTheme() {
+    landMat.uniforms.uColor.value = cssColor('--muted');
+    markerMat.uniforms.uColor.value = cssColor('--accent');
+    disc.material.color = cssColor('--bg');
+    arcs.forEach(a => { a.line.material.color = cssColor('--brass'); a.pulse.material.uniforms.uColor.value = cssColor('--brass'); });
+  }
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { applyTheme(); requestRender(); });
+
+  // Size
+  let size = 1;
+  function resize() {
+    size = host.clientWidth;
+    renderer.setSize(size, size, false);
+    camera.aspect = 1;
+    camera.updateProjectionMatrix();
+    requestRender();
+  }
+  new ResizeObserver(resize).observe(host);
+
+  // Rotation state: a gentle sway around HOME, plus whatever the visitor drags in
+  const base = { y: -THREE.MathUtils.degToRad(HOME.lon) - Math.PI / 2, x: THREE.MathUtils.degToRad(HOME.lat) };
+  const drag = { x: 0, y: 0, vx: 0, vy: 0, active: false, lastX: 0, lastY: 0, lastT: 0 };
+  const tilt = { x: 0, y: 0, tx: 0, ty: 0, vx: 0, vy: 0 };   // spring toward the mouse
+  let t = 0;
+
+  const canvas = renderer.domElement;
+  canvas.addEventListener('pointerdown', e => {
+    if (drag.active) return;                // ignore a second finger
+    drag.active = true; drag.lastX = e.clientX; drag.lastY = e.clientY; drag.lastT = performance.now();
+    drag.vx = drag.vy = 0;
+    canvas.setPointerCapture(e.pointerId);
+    host.classList.add('is-dragging');
+    requestRender();
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (finePointer.matches && !drag.active) {
+      const r = host.getBoundingClientRect();
+      tilt.ty = ((e.clientX - r.left) / r.width - 0.5) * 0.25;
+      tilt.tx = ((e.clientY - r.top) / r.height - 0.5) * 0.18;
+      requestRender();
+    }
+    if (!drag.active) return;
+    const now = performance.now(), dt = Math.max(1, now - drag.lastT);
+    const dx = (e.clientX - drag.lastX) / size * 3.2, dy = (e.clientY - drag.lastY) / size * 3.2;
+    drag.y += dx; drag.x = THREE.MathUtils.clamp(drag.x + dy, -0.7, 0.7);
+    drag.vx = dy / dt * 16; drag.vy = dx / dt * 16;
+    drag.lastX = e.clientX; drag.lastY = e.clientY; drag.lastT = now;
+  });
+  const endDrag = () => { drag.active = false; host.classList.remove('is-dragging'); };
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', endDrag);
+  canvas.addEventListener('pointerleave', () => { tilt.tx = 0; tilt.ty = 0; });
+
+  // Render loop: only runs while the globe is on screen and the tab is visible
+  let visible = true, running = false, last = 0, intro = 0;
+  const v = new THREE.Vector3(), camDir = new THREE.Vector3();
+  const ease = x => 1 - Math.pow(1 - x, 3);
+
+  function frame(now) {
+    const dt = Math.min(0.05, (now - (last || now)) / 1000);
+    last = now;
+    const still = reduceMotion.matches;
+    if (!still) t += dt;
+    intro = still ? 1 : Math.min(1, intro + dt / 1.6);
+
+    // inertia after release, with friction
+    if (!drag.active) {
+      drag.y += drag.vy * dt * 4; drag.x = THREE.MathUtils.clamp(drag.x + drag.vx * dt * 4, -0.7, 0.7);
+      drag.vy *= Math.pow(0.04, dt); drag.vx *= Math.pow(0.04, dt);
+      // pitch drifts back to level over time; spin stays where the visitor left it
+      drag.x *= Math.pow(0.35, dt);
+    }
+    // spring the hover tilt (stiffness 60, damping 12)
+    for (const k of ['x', 'y']) {
+      const vk = 'v' + k, target = tilt['t' + k];
+      tilt[vk] += ((target - tilt[k]) * 60 - tilt[vk] * 12) * dt;
+      tilt[k] += tilt[vk] * dt;
+    }
+
+    const sway = still ? 0 : Math.sin(t * 0.18) * 0.45;
+    globe.rotation.y = base.y + sway + drag.y + tilt.y;
+    globe.rotation.x = base.x + drag.x + tilt.x;
+
+    // draw the arcs in, then send a light along each, staggered
+    arcs.forEach((a, i) => {
+      const local = THREE.MathUtils.clamp(intro * 1.6 - i * 0.45, 0, 1);
+      const n = Math.round(ease(local) * a.pts.length);
+      a.geo.setDrawRange(0, n);
+      const phase = ((t * 0.22 + i * 0.5) % 1);
+      const p = a.pts[Math.floor(phase * (a.pts.length - 1))];
+      a.pulse.geometry.attributes.position.setXYZ(0, p.x, p.y, p.z);
+      a.pulse.geometry.attributes.position.needsUpdate = true;
+      a.pulse.visible = !still && local >= 1;
+    });
+
+    renderer.render(scene, camera);
+
+    // place labels over their markers; hide the ones on the far side
+    globe.updateMatrixWorld();
+    camera.getWorldDirection(camDir);
+    markerPts.forEach((m, i) => {
+      v.copy(m).applyMatrixWorld(globe.matrixWorld);
+      const facing = -v.clone().normalize().dot(camDir);
+      v.project(camera);
+      const x = (v.x * 0.5 + 0.5) * size, y = (-v.y * 0.5 + 0.5) * size;
+      const el = labels[i];
+      el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+      el.classList.toggle('is-hidden', facing < 0.25 || intro < 0.6);
+    });
+
+    const settling = drag.active || Math.abs(drag.vx) + Math.abs(drag.vy) > 1e-4 || Math.abs(tilt.vx) + Math.abs(tilt.vy) > 1e-4 || intro < 1;
+    if (visible && (!still || settling)) requestAnimationFrame(frame);
+    else running = false;
+  }
+  function requestRender() {
+    if (running || !visible) return;
+    running = true; last = 0;
+    requestAnimationFrame(frame);
+  }
+
+  new IntersectionObserver(([entry]) => { visible = entry.isIntersecting && !document.hidden; requestRender(); }).observe(host);
+  document.addEventListener('visibilitychange', () => { visible = !document.hidden; requestRender(); });
+  reduceMotion.addEventListener('change', requestRender);
+
+  resize();
+  host.classList.add('is-ready');
+  requestRender();
+}
+
+init().catch(() => host && host.classList.add('is-off'));
