@@ -55,6 +55,10 @@ body {
 
 ::selection { background: var(--accent); color: var(--bg); }
 
+/* A clear ring for people navigating with the keyboard (mouse clicks don't show it) */
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 3px; }
+.contact-links a:focus-visible { border-radius: 999px; }
+
 .container {
   max-width: var(--max-width);
   margin: 0 auto;
@@ -467,6 +471,12 @@ strong { color: var(--text); font-weight: 500; }
   transition: clip-path 1100ms var(--ease-in-out), transform 1400ms var(--ease-out);
 }
 .reveal-clip.is-done { clip-path: none; }
+/* timeline dots grow into place just after their row arrives */
+.timeline > li.reveal .entry::before { transform: scale(0.3); }
+.timeline > li.reveal.is-in .entry::before {
+  transform: none;
+  transition: transform 500ms var(--ease-out) calc(var(--stagger, 0ms) + 180ms);
+}
 
 /* ---- 10. Blog post page ----------------------------------- */
 article { max-width: 40rem; margin: 0 auto; padding: 3rem 0; }
@@ -518,7 +528,7 @@ article blockquote { margin: 1.5rem 0; padding-left: 1.25rem; border-left: 2px s
   html { scroll-behavior: auto; }
   @keyframes fade-in { from { opacity: 0; } }
   .hero-text > * { animation-name: fade-in; animation-duration: 400ms; }
-  .hero-globe, .reveal, .reveal-clip { transform: none; }
+  .hero-globe, .reveal, .reveal-clip, .timeline > li.reveal .entry::before { transform: none; }
   .reveal.is-in { transition: opacity 300ms ease; }
   .reveal-clip { clip-path: none; opacity: 0; }
   .reveal-clip.is-in { opacity: 1; transition: opacity 300ms ease; }
