@@ -8,7 +8,6 @@
   // Groups of items (cards, timeline rows, awards) cascade in with a short stagger.
   var groups = [
     '.cards > .card',
-    '.carousel > .pitch-card',
     '.timeline > li',
     '.diamonds > li',
     '.facts > *',
@@ -17,7 +16,8 @@
   var targets = [];
 
   document.querySelectorAll('.section').forEach(function (section) {
-    section.querySelectorAll(':scope > .label, :scope > .content > p, :scope > .content > .carousel-head').forEach(function (el) {
+    // (the pitch carousel is revealed as one block: its off-screen cards scroll sideways, not down)
+    section.querySelectorAll(':scope > .label, :scope > .content > p, :scope > .content > .carousel-head, :scope > .content > .carousel').forEach(function (el) {
       targets.push(el);
     });
   });
@@ -57,7 +57,12 @@
       portrait.addEventListener('transitionend', function (e) {
         if (e.propertyName === 'clip-path') portrait.classList.add('is-done');
       });
-      io.observe(portrait);
+      // watch the About section rather than the clipped image (Chrome treats a fully clipped element as never visible)
+      new IntersectionObserver(function (entries, obs) {
+        if (!entries[0].isIntersecting) return;
+        portrait.classList.add('is-in');
+        obs.disconnect();
+      }, { threshold: 0.15 }).observe(portrait.closest('.section') || portrait);
     }
   }
 
@@ -97,5 +102,17 @@
   }, { rootMargin: '-40% 0px -59% 0px' }).observe(hero);
 
   window.addEventListener('resize', function () { var a = current; current = null; moveTo(a); });
+  // The last section is short and may never reach the middle of the screen,
+  // so at the very bottom of the page the last menu item counts as current.
+  var lastLink = nav.querySelector('a[href^="#"]:last-of-type');
+  var ticking = false;
+  window.addEventListener('scroll', function () {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(function () {
+      ticking = false;
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) moveTo(lastLink);
+    });
+  }, { passive: true });
   if (reduce) bar.classList.add('no-motion');
 })();

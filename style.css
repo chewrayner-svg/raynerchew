@@ -142,9 +142,11 @@ strong { color: var(--text); font-weight: 500; }
 }
 
 /* ---- 4. Hero (top of homepage) ---------------------------- */
-.hero {
+.hero { padding: clamp(3.5rem, 11vw, 7.5rem) 0 clamp(3rem, 8vw, 5rem); }
+/* Homepage hero: text on the left, globe on the right */
+.hero--globe {
   display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
   align-items: center;
   gap: 2rem;
   padding: clamp(2.5rem, 8vw, 5rem) 0 clamp(3rem, 7vw, 4.5rem);
@@ -172,6 +174,7 @@ strong { color: var(--text); font-weight: 500; }
 }
 .hero-globe.is-ready { opacity: 1; transform: none; }
 .hero-globe.is-off { display: none; }
+.hero { overflow-x: clip; }   /* belt and braces: nothing in the hero can cause sideways scrolling */
 .hero-globe canvas {
   display: block;
   width: 100%;
@@ -184,6 +187,9 @@ strong { color: var(--text); font-weight: 500; }
   position: absolute;
   left: 0; top: 0;
   margin: -0.5rem 0 0 0.7rem;
+  padding: 0.1rem 0.4rem;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--bg) 80%, transparent);   /* keeps labels legible over the dots */
   color: var(--text);
   white-space: nowrap;
   pointer-events: none;
@@ -503,7 +509,7 @@ article blockquote { margin: 1.5rem 0; padding-left: 1.25rem; border-left: 2px s
   .post-list li { grid-template-columns: 1fr; gap: 0.15rem; }
   .site-header nav { gap: 0.4rem 1.1rem; }
   .nav-indicator { display: none; }   /* the menu wraps onto two lines on phones */
-  .hero { grid-template-columns: 1fr; gap: 0.5rem; }
+  .hero--globe { grid-template-columns: 1fr; gap: 0.5rem; }
   .hero-globe { justify-self: center; max-width: 21rem; margin-top: 1rem; }
 }
 

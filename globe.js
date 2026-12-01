@@ -11,7 +11,7 @@ const PLACES = [
   { name: 'Hong Kong', lat: 22.32, lon: 114.17 },
 ];
 const ROUTES = [[0, 1], [1, 2]];           // indexes into PLACES
-const HOME = { lon: 58, lat: 24 };         // the view the globe rests on (Europe to Asia)
+const HOME = { lon: 66, lat: 18 };         // the view the globe rests on (Europe to Asia)
 
 const host = document.querySelector('.hero-globe');
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -42,14 +42,15 @@ async function loadLandDots() {
     return data[(y * c.width + x) * 4] > 127;
   };
   // Evenly spread points over the sphere (Fibonacci lattice), keep the ones on land
-  const N = 16000, golden = Math.PI * (3 - Math.sqrt(5)), pts = [];
+  const N = 16000, golden = Math.PI * (3 - Math.sqrt(5)), land = [], sea = [];
   for (let i = 0; i < N; i++) {
     const y = 1 - (i / (N - 1)) * 2;
     const lat = THREE.MathUtils.radToDeg(Math.asin(y));
     const lon = ((THREE.MathUtils.radToDeg(golden * i) % 360) + 540) % 360 - 180;
-    if (isLand(lat, lon)) pts.push(toVec(lat, lon));
+    if (isLand(lat, lon)) land.push(toVec(lat, lon));
+    else if (i % 3 === 0) sea.push(toVec(lat, lon));   // sparse, faint dots so the sphere keeps its shape
   }
-  return pts;
+  return { land, sea };
 }
 
 function arcPoints(a, b, segments = 64) {
@@ -88,7 +89,7 @@ const dotMaterial = (color, size, opacity = 1) => new THREE.ShaderMaterial({
       float d = length(c);
       if (d > 0.5) discard;
       float edge = smoothstep(0.5, 0.35, d);
-      float depth = smoothstep(-0.15, 0.35, vFacing) * 0.85 + 0.15;
+      float depth = smoothstep(0.0, 0.55, vFacing) * 0.9 + 0.1;   // fade dots towards the edge of the globe
       gl_FragColor = vec4(uColor, edge * depth * uOpacity);
     }`,
 });
@@ -111,10 +112,11 @@ async function init() {
   scene.add(globe);
 
   // Land dots
-  const land = await loadLandDots();
-  const landGeo = new THREE.BufferGeometry().setFromPoints(land);
+  const { land, sea } = await loadLandDots();
   const landMat = dotMaterial(cssColor('--muted'), 2.4 * dpr, 0.9);
-  globe.add(new THREE.Points(landGeo, landMat));
+  globe.add(new THREE.Points(new THREE.BufferGeometry().setFromPoints(land), landMat));
+  const seaMat = dotMaterial(cssColor('--muted'), 1.6 * dpr, 0.22);
+  globe.add(new THREE.Points(new THREE.BufferGeometry().setFromPoints(sea), seaMat));
 
   // A page-coloured sphere just inside the dots hides the far side of the globe
   const disc = new THREE.Mesh(new THREE.SphereGeometry(0.985, 64, 48),
@@ -151,6 +153,7 @@ async function init() {
 
   function applyTheme() {
     landMat.uniforms.uColor.value = cssColor('--muted');
+    seaMat.uniforms.uColor.value = cssColor('--muted');
     markerMat.uniforms.uColor.value = cssColor('--accent');
     disc.material.color = cssColor('--bg');
     arcs.forEach(a => { a.line.material.color = cssColor('--brass'); a.pulse.material.uniforms.uColor.value = cssColor('--brass'); });
@@ -228,7 +231,7 @@ async function init() {
       tilt[k] += tilt[vk] * dt;
     }
 
-    const sway = still ? 0 : Math.sin(t * 0.18) * 0.45;
+    const sway = still ? 0 : Math.sin(t * 0.18) * 0.32;
     globe.rotation.y = base.y + sway + drag.y + tilt.y;
     globe.rotation.x = base.x + drag.x + tilt.x;
 
@@ -250,12 +253,14 @@ async function init() {
     globe.updateMatrixWorld();
     camera.getWorldDirection(camDir);
     markerPts.forEach((m, i) => {
-      v.copy(m).applyMatrixWorld(globe.matrixWorld);
+      v.copy(m).applyMatrix4(globe.matrixWorld);
       const facing = -v.clone().normalize().dot(camDir);
       v.project(camera);
       const x = (v.x * 0.5 + 0.5) * size, y = (-v.y * 0.5 + 0.5) * size;
       const el = labels[i];
-      el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+      // labels on the right half sit to the left of their dot, so they never run off the edge
+      const flip = x > size * 0.6 ? ' translateX(calc(-100% - 1.4rem))' : '';
+      el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)${flip}`;
       el.classList.toggle('is-hidden', facing < 0.25 || intro < 0.6);
     });
 
