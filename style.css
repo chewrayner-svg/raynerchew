@@ -9,7 +9,7 @@
   --surface: #fffdf9;       /* cards, slightly brighter than the page */
   --text: #141a26;          /* headings: ink navy */
   --body: #3b404b;          /* paragraph text */
-  --muted: #7b7d84;         /* labels, dates, captions */
+  --muted: #6e7076;         /* labels, dates, captions (4.5:1 on --bg) */
   --rule: #e4ddd0;          /* thin divider lines */
   --accent: #1f4e79;        /* Oxford blue: links, highlights */
   --brass: #b08d57;         /* small decorative touches */
@@ -88,6 +88,30 @@ strong { color: var(--text); font-weight: 500; }
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--muted);
+}
+
+/* "Skip to content": hidden above the page until a keyboard user tabs to it,
+   then it slides down as a small label chip in the top-left corner. */
+.skip-link {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 100;
+  padding: 0.55rem 0.9rem;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  box-shadow: var(--shadow);
+  text-decoration: none;
+  opacity: 0;
+  transform: translateY(calc(-100% - 1rem));
+  transition: transform 220ms var(--ease-out), opacity 160ms ease;
+}
+.skip-link:focus { opacity: 1; transform: none; }
+.skip-link:focus-visible { outline-offset: 2px; border-radius: 999px; }
+@media (prefers-reduced-motion: reduce) {
+  .skip-link { transition: opacity 160ms ease; }
 }
 
 /* ---- 3. Header / navigation (sticks to the top) ----------- */
