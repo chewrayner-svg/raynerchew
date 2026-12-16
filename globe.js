@@ -99,7 +99,7 @@ const dotMaterial = (color, size, opacity = 1) => new THREE.ShaderMaterial({
 const trailMaterial = (color, size) => new THREE.ShaderMaterial({
   transparent: true,
   depthWrite: false,
-  uniforms: { uColor: { value: color }, uSize: { value: size } },
+  uniforms: { uColor: { value: color }, uSize: { value: size }, uOpacity: { value: 1 } },
   vertexShader: `
     uniform float uSize;
     attribute float aFade;
@@ -114,6 +114,7 @@ const trailMaterial = (color, size) => new THREE.ShaderMaterial({
     }`,
   fragmentShader: `
     uniform vec3 uColor;
+    uniform float uOpacity;
     varying float vFacing;
     varying float vFade;
     void main() {
@@ -121,7 +122,7 @@ const trailMaterial = (color, size) => new THREE.ShaderMaterial({
       if (d > 0.5) discard;
       float edge = smoothstep(0.5, 0.35, d);
       float depth = smoothstep(0.0, 0.55, vFacing) * 0.9 + 0.1;
-      gl_FragColor = vec4(uColor, edge * depth * vFade);
+      gl_FragColor = vec4(uColor, edge * depth * vFade * uOpacity);
     }`,
 });
 
@@ -208,7 +209,8 @@ async function init() {
 
   // City markers
   const markerPts = PLACES.map(p => toVec(p.lat, p.lon, 1.005));
-  const markerMat = dotMaterial(cssColor('--accent'), 7 * dpr);
+  const MARKER_SIZE = 7 * dpr;
+  const markerMats = PLACES.map(() => dotMaterial(cssColor('--accent'), MARKER_SIZE));
   // rings go in first so they draw beneath the markers; staggered so they don't pulse in unison
   const ringGeo = new THREE.BufferGeometry().setFromPoints(markerPts);
   ringGeo.setAttribute('aOffset', new THREE.Float32BufferAttribute(PLACES.map((_, i) => -i / PLACES.length), 1));
@@ -216,25 +218,43 @@ async function init() {
   const rings = new THREE.Points(ringGeo, ringMat);
   rings.visible = false;
   globe.add(rings);
-  globe.add(new THREE.Points(new THREE.BufferGeometry().setFromPoints(markerPts), markerMat));
+  markerPts.forEach((m, i) => globe.add(new THREE.Points(new THREE.BufferGeometry().setFromPoints([m]), markerMats[i])));
 
   // HTML labels that follow the markers
+  // (the outer span is positioned every frame; the inner one carries the hover lift)
   const labels = PLACES.map(p => {
     const el = document.createElement('span');
     el.className = 'globe-label label';
-    el.textContent = p.name;
+    const inner = document.createElement('span');
+    inner.className = 'globe-label-text';
+    inner.textContent = p.name;
+    el.appendChild(inner);
     host.appendChild(el);
     return el;
+  });
+
+  // Hover a city (its label, or its marker on the canvas): its arcs light up and its marker grows.
+  // `focus` eases towards the hovered city: one value per city, plus how strongly anything is hovered.
+  let hoverLabel = -1, hoverMarker = -1;
+  const focus = PLACES.map(() => 0);
+  const screen = PLACES.map(() => ({ x: -1e4, y: -1e4, shown: false }));   // where each marker sits on screen
+  const hovered = () => (hoverLabel >= 0 ? hoverLabel : hoverMarker);
+  labels.forEach((el, i) => {
+    el.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse' && !drag.active) { hoverLabel = i; requestRender(); } });
+    el.addEventListener('pointerleave', () => { if (hoverLabel === i) { hoverLabel = -1; requestRender(); } });
+    el.addEventListener('pointerdown', e => startDrag(e));   // grabbing a label still spins the globe
   });
 
   function applyTheme() {
     landMat.uniforms.uColor.value = cssColor('--muted');
     seaMat.uniforms.uColor.value = cssColor('--muted');
-    markerMat.uniforms.uColor.value = cssColor('--accent');
+    markerMats.forEach(m => { m.uniforms.uColor.value = cssColor('--accent'); });
     ringMat.uniforms.uColor.value = cssColor('--accent');
     disc.material.color = cssColor('--bg');
-    arcs.forEach(a => { a.line.material.color = cssColor('--brass'); a.pulse.material.uniforms.uColor.value = cssColor('--brass'); });
+    arcs.forEach(a => { a.pulse.material.uniforms.uColor.value = cssColor('--brass'); });
+    arcBase.copy(cssColor('--brass')); arcLit.copy(cssColor('--accent'));
   }
+  const arcBase = cssColor('--brass'), arcLit = cssColor('--accent');
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { applyTheme(); requestRender(); });
   // ...and when the visitor flips the light/dark toggle in the header (it sets data-theme on <html>)
   new MutationObserver(() => { applyTheme(); requestRender(); })
@@ -258,15 +278,27 @@ async function init() {
   let t = 0;
 
   const canvas = renderer.domElement;
-  canvas.addEventListener('pointerdown', e => {
+  function startDrag(e) {
     if (drag.active) return;                // ignore a second finger
     drag.active = true; drag.lastX = e.clientX; drag.lastY = e.clientY; drag.lastT = performance.now();
     drag.vx = drag.vy = 0;
+    hoverLabel = hoverMarker = -1;
     canvas.setPointerCapture(e.pointerId);
     host.classList.add('is-dragging');
     requestRender();
-  });
+  }
+  canvas.addEventListener('pointerdown', startDrag);
   canvas.addEventListener('pointermove', e => {
+    if (finePointer.matches && !drag.active) {
+      // is the pointer over a city marker?
+      const r = host.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+      let near = -1, best = 14 * 14;
+      screen.forEach((s, i) => {
+        const d = (s.x - px) ** 2 + (s.y - py) ** 2;
+        if (s.shown && d < best) { best = d; near = i; }
+      });
+      if (near !== hoverMarker) { hoverMarker = near; canvas.style.cursor = near >= 0 ? 'pointer' : ''; requestRender(); }
+    }
     if (finePointer.matches && !drag.active) {
       const r = host.getBoundingClientRect();
       tilt.ty = ((e.clientX - r.left) / r.width - 0.5) * 0.25;
@@ -283,7 +315,7 @@ async function init() {
   const endDrag = () => { drag.active = false; host.classList.remove('is-dragging'); };
   canvas.addEventListener('pointerup', endDrag);
   canvas.addEventListener('pointercancel', endDrag);
-  canvas.addEventListener('pointerleave', () => { tilt.tx = 0; tilt.ty = 0; });
+  canvas.addEventListener('pointerleave', () => { tilt.tx = 0; tilt.ty = 0; hoverMarker = -1; canvas.style.cursor = ''; });
 
   // Render loop: only runs while the globe is on screen and the tab is visible
   let visible = true, running = false, last = 0, intro = 0;
@@ -310,6 +342,19 @@ async function init() {
       tilt[vk] += ((target - tilt[k]) * 60 - tilt[vk] * 12) * dt;
       tilt[k] += tilt[vk] * dt;
     }
+
+    // ease the hover focus (about 200ms to settle; instant under reduced motion)
+    const k = still ? 1 : 1 - Math.exp(-dt * 14), h = hovered();
+    focus.forEach((f, i) => { focus[i] = f + ((i === h ? 1 : 0) - f) * k; });
+    markerMats.forEach((m, i) => { m.uniforms.uSize.value = MARKER_SIZE * (1 + 0.4 * focus[i]); });
+    ROUTES.forEach(([a, b], i) => {
+      const lit = Math.max(focus[a], focus[b]);                 // this arc touches the hovered city
+      const dim = Math.max(...focus) - lit;                      // another city is hovered
+      const mat = arcs[i].line.material;
+      mat.color.copy(arcBase).lerp(arcLit, lit * 0.6);
+      mat.opacity = 0.95 + 0.05 * lit - 0.5 * dim;
+      arcs[i].pulse.material.uniforms.uOpacity.value = 1 - 0.6 * dim;
+    });
 
     const sway = still ? 0 : Math.sin(t * 0.18) * 0.32;
     globe.rotation.y = base.y + sway + drag.y + tilt.y;
@@ -351,10 +396,15 @@ async function init() {
       // labels on the right half sit to the left of their dot, so they never run off the edge
       const flip = x > size * 0.6 ? ' translateX(calc(-100% - 1.4rem))' : '';
       el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)${flip}`;
-      el.classList.toggle('is-hidden', facing < 0.25 || intro < 0.6);
+      const hidden = facing < 0.25 || intro < 0.6;
+      el.classList.toggle('is-hidden', hidden);
+      el.classList.toggle('is-active', i === hovered());
+      screen[i].x = x; screen[i].y = y; screen[i].shown = !hidden;
+      if (hidden && hoverLabel === i) hoverLabel = -1;
     });
 
-    const settling = drag.active || Math.abs(drag.vx) + Math.abs(drag.vy) > 1e-4 || Math.abs(tilt.vx) + Math.abs(tilt.vy) > 1e-4 || intro < 1;
+    const settling = drag.active || Math.abs(drag.vx) + Math.abs(drag.vy) > 1e-4 || Math.abs(tilt.vx) + Math.abs(tilt.vy) > 1e-4 || intro < 1
+      || focus.some((f, i) => Math.abs((i === hovered() ? 1 : 0) - f) > 1e-3);
     if (visible && (!still || settling)) requestAnimationFrame(frame);
     else running = false;
   }
