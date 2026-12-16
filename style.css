@@ -328,6 +328,15 @@ strong { color: var(--text); font-weight: 500; }
 .section .content { max-width: 46rem; min-width: 0; }
 .section .content.wide { max-width: none; }
 
+/* Wide screens: the label ("04 Record") stays pinned just under the header while you read
+   the rest of its section, then scrolls away with it at the section's end */
+@media (min-width: 761px) {
+  .section > .label { position: sticky; top: 7.5rem; align-self: start; }   /* header is two lines up to ~815px */
+}
+@media (min-width: 880px) {
+  .section > .label { top: 6rem; }   /* one-line header (~4.5rem) + breathing room */
+}
+
 .updated { margin-top: 0.5rem; }
 
 /* About section: label | text | photo */
