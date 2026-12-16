@@ -14,6 +14,15 @@
   --accent: #1f4e79;        /* Oxford blue: links, highlights */
   --brass: #b08d57;         /* small decorative touches */
   --brass-text: #84683e;    /* brass for small text: 4.75:1 on --bg, 5.13:1 on --surface */
+  /* Accent palette: four tones, each with a text-safe colour and a soft tint (all text pairs >= 4.8:1) */
+  --blue: #1f4e79;   --tint-blue: #e3ebf4;
+  --clay: #a2482a;   --tint-clay: #f6e3d9;    /* terracotta */
+  --sage: #2e6653;   --tint-sage: #dfede6;
+  --gold: #7a5f37;   --tint-gold: #f1e7d3;    /* brass, deep enough for text */
+  --band-deep: #1f4e79;                       /* the Oxford-blue "Say hello" band */
+  --tile-long: linear-gradient(135deg, #1f4e79, #2a6198);
+  --tile-short: linear-gradient(135deg, #7f6236, #a2482a);
+  --wash-1: rgb(31 78 121 / 0.13); --wash-2: rgb(162 72 42 / 0.11); --wash-3: rgb(176 141 87 / 0.16);
   --shadow: 0 1px 2px rgb(20 26 38 / 0.04), 0 8px 24px rgb(20 26 38 / 0.06);
   --max-width: 72rem;       /* page width on big screens */
   --radius: 10px;
@@ -38,6 +47,14 @@
     --brass: #d2ae74;
     --brass-text: var(--brass);
     --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px rgb(0 0 0 / 0.25);
+    --blue: #9cc0ea;   --tint-blue: #172539;
+    --clay: #ec9c7c;   --tint-clay: #2c1c17;
+    --sage: #8fcab3;   --tint-sage: #132720;
+    --gold: #d2ae74;   --tint-gold: #272015;
+    --band-deep: #18304d;
+    --tile-long: linear-gradient(135deg, #9cc0ea, #b8d4f2);
+    --tile-short: linear-gradient(135deg, #d2ae74, #ec9c7c);
+    --wash-1: rgb(156 192 234 / 0.09); --wash-2: rgb(236 156 124 / 0.07); --wash-3: rgb(210 174 116 / 0.07);
     color-scheme: dark;
   }
 }
@@ -53,6 +70,14 @@
   --brass: #d2ae74;
   --brass-text: var(--brass);
   --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px rgb(0 0 0 / 0.25);
+  --blue: #9cc0ea;   --tint-blue: #172539;
+  --clay: #ec9c7c;   --tint-clay: #2c1c17;
+  --sage: #8fcab3;   --tint-sage: #132720;
+  --gold: #d2ae74;   --tint-gold: #272015;
+  --band-deep: #18304d;
+  --tile-long: linear-gradient(135deg, #9cc0ea, #b8d4f2);
+  --tile-short: linear-gradient(135deg, #d2ae74, #ec9c7c);
+  --wash-1: rgb(156 192 234 / 0.09); --wash-2: rgb(236 156 124 / 0.07); --wash-3: rgb(210 174 116 / 0.07);
   color-scheme: dark;
 }
 
@@ -1058,6 +1083,124 @@ article > p.label:last-child a:hover { color: var(--text); }
   .to-top-arrow { transition: none; }
   .site-footer a .to-top-arrow { transform: none; }
 }
+
+/* ---- 11b. Colour & accents --------------------------------- */
+/* Four tones (Oxford blue, terracotta, sage, brass) used sparingly: a warm wash behind
+   the hero, a coloured chip on each section number, cards that rotate through the tones,
+   full-width tinted bands for rhythm, and a deep blue band to close the page. */
+
+/* The page can never scroll sideways (the bands below are full-bleed) */
+body { overflow-x: clip; }
+
+/* Toast keeps the page-level colours even when it is triggered from inside a coloured band */
+:root { --toast-bg: var(--text); --toast-fg: var(--bg); }
+.toast { background: var(--toast-bg); color: var(--toast-fg); }
+
+/* Hero: a soft wash of colour behind the name, fading out into the page */
+.hero--globe { position: relative; isolation: isolate; overflow-x: visible; }
+.hero--globe::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -6rem; bottom: -2rem;
+  left: 50%; width: 100vw;
+  transform: translateX(-50%);
+  pointer-events: none;
+  background:
+    radial-gradient(38rem 26rem at 22% 30%, var(--wash-1), transparent 70%),
+    radial-gradient(30rem 20rem at 6% 92%, var(--wash-2), transparent 70%),
+    radial-gradient(34rem 22rem at 62% 4%, var(--wash-3), transparent 70%);
+  /* fade the wash out softly at the bottom so it never ends in a hard line */
+  -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent);
+          mask-image: linear-gradient(to bottom, #000 55%, transparent);
+}
+.hero .eyebrow::before { background: linear-gradient(90deg, var(--brass), var(--clay)); }
+
+/* Each section gets a tone; its number sits in a small tinted chip */
+#about, #pitches, #contact          { --tone: var(--blue); --tone-tint: var(--tint-blue); }
+#now, #record, #personal            { --tone: var(--clay); --tone-tint: var(--tint-clay); }
+#building, #writing                 { --tone: var(--sage); --tone-tint: var(--tint-sage); }
+#recognition                        { --tone: var(--gold); --tone-tint: var(--tint-gold); }
+.section > .label .num {
+  display: inline-block;
+  min-width: 2.1em;
+  margin-right: 0.7rem;
+  padding: 0.25em 0.55em;
+  border-radius: 999px;
+  text-align: center;
+  color: var(--tone, var(--brass-text));
+  background: var(--tone-tint, transparent);
+}
+
+/* Full-width tinted bands give the long page a rhythm */
+#now, #pitches, #personal, #contact { position: relative; isolation: isolate; border-top-color: transparent; }
+#now::before, #pitches::before, #personal::before, #contact::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 0; bottom: 0;
+  left: 50%; width: 100vw;
+  transform: translateX(-50%);
+  pointer-events: none;
+  background: var(--band);
+}
+#now      { --band: var(--tint-blue); }
+#pitches  { --band: var(--tint-gold); }
+#personal { --band: var(--tint-sage); }
+#now + .section, #pitches + .section, #personal + .section { border-top-color: transparent; }
+/* chips inside a band sit on the card colour so they don't vanish into the band */
+#now .label .num, #pitches .label .num, #personal .label .num { background: var(--surface); }
+
+/* The closing band: deep Oxford blue with ivory type */
+#contact {
+  --band: var(--band-deep);
+  --text: #f7f4ee; --body: #e3e9f1; --muted: #c9d6e6; --accent: #f7f4ee;
+  --bg: var(--band-deep); --rule: rgb(255 255 255 / 0.18);
+  color: var(--body);
+}
+#contact .label .num { color: #f7f4ee; background: rgb(255 255 255 / 0.14); }
+
+/* Cards rotate through the four tones: a coloured top band, a tinted date chip, a matching glow */
+.cards > .card:nth-child(4n+1) { --tone: var(--blue); --tone-tint: var(--tint-blue); }
+.cards > .card:nth-child(4n+2) { --tone: var(--clay); --tone-tint: var(--tint-clay); }
+.cards > .card:nth-child(4n+3) { --tone: var(--sage); --tone-tint: var(--tint-sage); }
+.cards > .card:nth-child(4n+4) { --tone: var(--gold); --tone-tint: var(--tint-gold); }
+.cards > .card {
+  box-shadow: inset 0 3px 0 var(--tone);
+  --glow: color-mix(in srgb, var(--tone) 10%, transparent);
+}
+.cards > .card::after { border-top-color: var(--tone); }
+.cards > .card > .label:first-child {
+  align-self: flex-start;
+  padding: 0.2em 0.6em;
+  border-radius: 999px;
+  color: var(--tone);
+  background: var(--tone-tint);
+}
+@media (hover: hover) and (pointer: fine) {
+  .cards > .card:hover { box-shadow: inset 0 3px 0 var(--tone), var(--shadow); }
+}
+
+/* Pitch tiles: gradients instead of flat fills (and readable "Short" labels) */
+.pitch-tile { background: var(--tile-long); }
+.pitch-tile.short { background: var(--tile-short); }
+
+/* Small coloured accents */
+.subhead {
+  display: inline-block;
+  padding: 0.25em 0.7em;
+  border-radius: 999px;
+  background: var(--tint-blue);
+  color: var(--blue);
+}
+.diamonds li:nth-child(4n+1)::before { color: var(--blue); }
+.diamonds li:nth-child(4n+2)::before { color: var(--clay); }
+.diamonds li:nth-child(4n+3)::before { color: var(--sage); }
+.diamonds li:nth-child(4n+4)::before { color: var(--gold); }
+@supports (animation-timeline: scroll()) {
+  .site-header::after { background: linear-gradient(90deg, var(--blue), var(--brass), var(--clay)); }
+}
+.carousel-progress-fill { background: linear-gradient(90deg, var(--brass), var(--clay)); }
 
 /* ---- 12. Small screens (tablets & phones) ----------------- */
 @media (max-width: 760px) {
