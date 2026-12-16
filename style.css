@@ -711,6 +711,7 @@ strong { color: var(--text); font-weight: 500; }
 /* Two-column facts (interests, languages) */
 .facts { display: grid; grid-template-columns: 9rem 1fr; gap: 0.6rem 1.5rem; margin: 0; }
 .facts dt { padding-top: 0.4rem; }
+.facts .fact-icon { width: 14px; height: 14px; margin-right: 0.45rem; vertical-align: -0.15em; color: var(--brass-text); flex: none; }
 .facts dd { margin: 0; }
 
 /* ---- 9. Contact (button-style links) ---------------------- */
