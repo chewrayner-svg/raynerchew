@@ -446,6 +446,66 @@ strong { color: var(--text); font-weight: 500; }
 .timeline h3 .slash { color: var(--brass); font-weight: 400; margin: 0 0.3rem; }
 .timeline h3 em { font-weight: 400; }
 .timeline p { margin: 0 0 0.75rem; }
+/* Keep the ring above the brass line drawn over it (below) */
+.timeline > li { position: relative; }
+.timeline .entry::before { z-index: 1; }
+/* Hover a row (mouse only): its dot fills with brass and the title steps 2px right.
+   The fill is a solid brass disc over the ring that grows from its centre. */
+.timeline .entry::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  left: -5px;
+  top: 0.6rem;
+  width: 13px;    /* the ring is 9px plus its 2px border each side */
+  height: 13px;
+  border-radius: 50%;
+  background: var(--brass);
+  transform: scale(0);
+  pointer-events: none;
+}
+@media (max-width: 760px) {
+  .timeline .entry::after { left: calc(-1.5rem - 5px); top: -1.45rem; }   /* same spot as the ring on phones */
+}
+@media (hover: hover) and (pointer: fine) {
+  .timeline .entry::after { transition: transform 200ms var(--ease-out); }
+  .timeline h3 { transition: transform 200ms var(--ease-out); }
+  .timeline > li:hover .entry::after { transform: scale(1); }
+  .timeline > li:hover h3 { transform: translateX(2px); }
+}
+/* A brass line draws down over each row's grey rule as it scrolls into view.
+   Desktop: the rule is the entry's left border. Phones: it is the li's left border. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .timeline > li { view-timeline: --record-row block; }
+    .timeline > li::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 10.5rem;   /* 9rem date column + 1.5rem gap: exactly over the entry's 1px border */
+      width: 1px;
+      background: var(--brass);
+      transform: scaleY(0);
+      transform-origin: top;
+      pointer-events: none;
+      animation: record-line-draw linear both;
+      animation-timeline: --record-row;
+      animation-range: entry 10% cover 40%;
+    }
+    @media (max-width: 760px) {
+      .timeline > li::after { left: -1px; }   /* over the li's own left border */
+    }
+  }
+}
+@keyframes record-line-draw {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .timeline .entry::after, .timeline h3 { transition: none; }
+  .timeline > li:hover h3 { transform: none; }
+}
 
 /* ---- 7b. Stock pitch carousel ---------------------------- */
 .carousel-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
