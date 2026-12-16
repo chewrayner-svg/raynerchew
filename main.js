@@ -85,6 +85,58 @@
   // keyboard users tabbing into the menu always see it
   if (header) header.addEventListener('focusin', function () { header.classList.remove('is-tucked'); });
 
+  // ---- 2b. Contact: "Copy email" button + toast ----------------------
+  // Copies the address from the "Email me" link. If copying fails, nothing happens
+  // and the "Email me" link right beside it still works as before.
+  var copyBtn = document.querySelector('#contact .copy-email');
+  var mailLink = document.querySelector('#contact a[href^="mailto:"]');
+  var toast = document.querySelector('#contact .toast');
+  if (copyBtn && mailLink && toast) {
+    var address = decodeURIComponent(mailLink.getAttribute('href').slice(7).split('?')[0]);
+    var toastTimer, clearTimer, labelTimer;
+    copyBtn.closest('li').hidden = false;
+
+    var fallbackCopy = function () {
+      var input = document.createElement('input');
+      input.value = address;
+      input.readOnly = true;
+      input.tabIndex = -1;
+      input.setAttribute('aria-hidden', 'true');
+      input.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none;';
+      document.body.appendChild(input);
+      input.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      input.remove();
+      copyBtn.focus({ preventScroll: true });
+      return ok;
+    };
+
+    var showCopied = function () {
+      clearTimeout(toastTimer); clearTimeout(clearTimer); clearTimeout(labelTimer);
+      copyBtn.classList.add('is-copied');
+      labelTimer = setTimeout(function () { copyBtn.classList.remove('is-copied'); }, 1600);
+      // fresh text each time so screen readers announce it again
+      toast.textContent = 'Email copied';
+      void toast.offsetWidth; // let the hidden state paint first so the entrance can run
+      toast.classList.add('is-on');
+      toastTimer = setTimeout(function () {
+        toast.classList.remove('is-on');
+        clearTimer = setTimeout(function () { toast.textContent = ''; }, 200); // after the 150ms exit
+      }, 1800);
+    };
+
+    copyBtn.addEventListener('click', function () {
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(address).then(showCopied, function () {
+          if (fallbackCopy()) showCopied();
+        });
+      } else if (fallbackCopy()) {
+        showCopied();
+      }
+    });
+  }
+
   // ---- 3. Menu: underline the section you are reading ----------------
   var nav = document.querySelector('.site-header nav');
   if (!nav || !('IntersectionObserver' in window)) return;
