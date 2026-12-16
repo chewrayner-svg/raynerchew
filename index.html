@@ -398,11 +398,14 @@
           <p>If you're building something, investing in something, or just want to talk about either, I'd love to hear from you.</p>
           <ul class="contact-links">
             <li><a href="mailto:chewrayner@gmail.com">Email me</a></li>
+            <!-- shown by main.js; copies the address from the "Email me" link -->
+            <li hidden><button type="button" class="copy-email"><span class="copy-label">Copy email</span><span class="copy-label copy-label--done" aria-hidden="true">Copied</span></button></li>
             <li><a href="https://www.linkedin.com/in/raynerchew/" target="_blank" rel="noopener">LinkedIn</a></li>
             <!-- Add your CV: put cv.pdf in this folder, then un-comment the next line -->
             <!-- <li><a href="cv.pdf" target="_blank" rel="noopener">CV</a></li> -->
           </ul>
         </div>
+        <p class="toast" role="status" aria-live="polite"></p>
       </section>
     </main>
 

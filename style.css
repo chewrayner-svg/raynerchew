@@ -499,20 +499,88 @@ strong { color: var(--text); font-weight: 500; }
 
 /* ---- 9. Contact (button-style links) ---------------------- */
 .contact-links { list-style: none; padding: 0; margin: 1.75rem 0 0; display: flex; flex-wrap: wrap; gap: 0.75rem; }
-.contact-links a {
+.contact-links a,
+.contact-links .copy-email {
   display: inline-block;
   font-family: var(--sans);
   font-size: 0.95rem;
   font-weight: 500;
+  line-height: inherit;
   text-decoration: none;
   color: var(--accent);
+  background: transparent;
   border: 1px solid var(--accent);
   border-radius: 999px;
   padding: 0.6rem 1.35rem;
+  margin: 0;
   transition: background-color 150ms ease, color 150ms ease, transform 160ms var(--ease-out);
 }
-.contact-links a:hover { background: var(--accent); color: var(--bg); }
-.contact-links a:active { transform: scale(0.97); }   /* buttons give a little when pressed */
+@media (hover: hover) and (pointer: fine) {
+  .contact-links a:hover,
+  .contact-links .copy-email:hover { background: var(--accent); color: var(--bg); }
+}
+.contact-links a:active,
+.contact-links .copy-email:active { transform: scale(0.97); }   /* buttons give a little when pressed */
+
+/* "Copy email": the label crossfades to "Copied" (both stacked in one cell, so the width never jumps) */
+.contact-links .copy-email {
+  display: inline-grid;
+  justify-items: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.contact-links .copy-email:focus-visible { border-radius: 999px; }
+.copy-label {
+  grid-area: 1 / 1;
+  transition: opacity 180ms var(--ease-out), filter 180ms var(--ease-out);
+}
+.copy-label--done,
+.copy-email.is-copied .copy-label:not(.copy-label--done) { opacity: 0; filter: blur(2px); }
+.copy-email.is-copied .copy-label--done { opacity: 1; filter: none; }
+
+/* Toast: rises 8px into place, lingers, then leaves a little faster than it came */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
+  z-index: 20;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.55rem 1.1rem;
+  border-radius: 999px;
+  background: var(--text);
+  color: var(--bg);
+  box-shadow: var(--shadow);
+  font-family: var(--sans);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, 8px);
+  transition: opacity 150ms ease-in, transform 150ms ease-in;
+}
+.toast::before {   /* a small brass dot, like the timeline */
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--brass);
+}
+.toast:empty { visibility: hidden; }
+.toast.is-on {
+  opacity: 1;
+  transform: translate(-50%, 0);
+  transition: opacity 250ms var(--ease-out), transform 250ms var(--ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast, .toast.is-on { transform: translate(-50%, 0); }
+  .contact-links .copy-email:active { transform: none; }
+  .copy-label { filter: none !important; }
+}
 
 /* ---- 9b. Scroll reveals (classes added by main.js) --------- */
 .reveal { opacity: 0; transform: translateY(14px); }
