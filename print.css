@@ -1,0 +1,204 @@
+/* ==========================================================
+   print.css – only used when the page is printed or saved as PDF.
+   Turns the homepage into a clean, compact CV on white paper.
+   Loaded after style.css with media="print", so it wins.
+   ========================================================== */
+
+@page { size: A4; margin: 14mm 15mm 16mm; }
+
+/* Plain ink on white, whatever the device's light/dark setting */
+:root {
+  --bg: #fff;
+  --surface: #fff;
+  --text: #111;
+  --body: #222;
+  --muted: #555;
+  --rule: #ccc;
+  --accent: #111;
+  --brass: #777;
+  --shadow: none;
+}
+
+html { scroll-behavior: auto; }
+body {
+  background: #fff;
+  color: var(--body);
+  font-size: 10pt;
+  line-height: 1.45;
+}
+.container { max-width: none; padding: 0; }
+p { margin: 0 0 0.5em; orphans: 3; widows: 3; }
+.label { font-size: 6.5pt; letter-spacing: 0.12em; }
+
+/* ---- Things that only make sense on a screen ---- */
+.site-header,
+.hero-globe,
+.globe-label,
+.carousel-head,
+.nav-indicator,
+.site-footer a,
+#writing { display: none !important; }
+
+/* ---- No motion: everything visible straight away ---- */
+*, *::before, *::after {
+  animation: none !important;
+  transition: none !important;
+}
+.reveal, .reveal-clip, .hero-text > * {
+  opacity: 1 !important;
+  transform: none !important;
+  clip-path: none !important;
+  filter: none !important;
+}
+.timeline > li.reveal .entry::before { transform: none !important; }
+.card, .pitch-card, .contact-links a { transform: none !important; box-shadow: none !important; }
+
+/* ---- Hero: a compact name block ---- */
+.hero, .hero--globe {
+  display: block;
+  padding: 0 0 4mm;
+  overflow: visible;
+}
+.hero .eyebrow { margin: 0 0 1mm; color: var(--muted); }
+.hero .eyebrow::before { display: none; }
+.hero h1 { font-size: 26pt; line-height: 1.05; margin: 0 0 2mm; color: var(--text); }
+.hero .lede { font-size: 11.5pt; line-height: 1.4; margin: 0 0 2mm; max-width: none; }
+.interests { font-size: 9.5pt; margin: 0; }
+.interests + .interests { margin-top: 0.5mm; }
+.interests .label { min-width: 6.5rem; }
+
+/* ---- Sections: narrow label column, content on the right ---- */
+.section,
+.section.with-photo {
+  grid-template-columns: 26mm 1fr;
+  gap: 0 6mm;
+  padding: 4mm 0;
+  border-top: 0.5pt solid var(--rule);
+}
+.section > .label { padding-top: 0.6mm; color: var(--text); break-after: avoid; }
+.section .content { max-width: none; }
+
+/* About: small photo on the right */
+.section.with-photo { grid-template-columns: 26mm 1fr 24mm; }
+.section.with-photo .content { grid-column: 2; grid-row: 1; }
+.section.with-photo .portrait {
+  grid-column: 3; grid-row: 1;
+  width: 24mm;
+  max-width: 24mm;
+  border-radius: 2mm;
+  box-shadow: none;
+}
+
+/* ---- Venture cards: two-up, light outlines ---- */
+.cards { grid-template-columns: 1fr 1fr; gap: 3mm; }
+.card {
+  border: 0.5pt solid var(--rule);
+  border-radius: 2mm;
+  padding: 2.5mm 3mm;
+  background: #fff;
+  break-inside: avoid;
+}
+.card h3 { font-size: 11.5pt; margin: 0.5mm 0 1mm; }
+.card p { font-size: 9pt; line-height: 1.4; margin: 0 0 1.5mm; }
+
+/* ---- Stock pitches: a plain stacked list instead of a carousel ---- */
+.carousel {
+  display: block;
+  overflow: visible;
+  padding: 0;
+  -webkit-mask-image: none;
+          mask-image: none;
+}
+.pitch-card {
+  display: block;
+  border: none;
+  border-bottom: 0.5pt solid var(--rule);
+  border-radius: 0;
+  background: none;
+  padding: 0 0 2mm;
+  margin: 0 0 2mm;
+  overflow: visible;
+  break-inside: avoid;
+}
+.pitch-card:last-child { border-bottom: none; margin-bottom: 0; }
+.pitch-card > *:not(.pitch-tile) { margin-left: 0; margin-right: 0; }
+.pitch-tile {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: baseline;
+  gap: 2mm;
+  height: auto;
+  padding: 0;
+  margin: 0 3mm 0 0;
+  background: none !important;
+  color: var(--text);
+}
+.pitch-tile .ticker { font-size: 9pt; font-family: var(--sans); font-weight: 500; letter-spacing: 0.04em; }
+.pitch-tile .call { opacity: 1; color: var(--muted); }
+.pitch-card .when { display: inline; }
+.pitch-card h3 { font-size: 11.5pt; margin: 0.5mm 0 0.5mm; }
+.pitch-card p { font-size: 9pt; line-height: 1.4; margin: 0 0 0.5mm; }
+.pitch-card .venue { margin-bottom: 1mm; }
+
+/* ---- Timeline ---- */
+.subhead { margin: 0 0 2mm; color: var(--text); break-after: avoid; }
+.timeline + .subhead { margin-top: 3mm; }
+.timeline > li { grid-template-columns: 24mm 1fr; gap: 0 4mm; break-inside: avoid; }
+.timeline .when { padding-top: 0.8mm; }
+.timeline .entry { padding: 0 0 2.5mm 4mm; }
+.timeline > li:last-child .entry { padding-bottom: 0.5mm; }
+.timeline .entry::before { top: 1.6mm; width: 7px; height: 7px; left: -4px; border-width: 1.5px; }
+.timeline h3 { font-size: 11pt; margin: 0 0 0.5mm; }
+.timeline p { font-size: 9.5pt; margin: 0 0 0.5mm; }
+
+/* ---- Lists ---- */
+.diamonds li { padding: 0.8mm 0 0.8mm 4.5mm; border-bottom: none; break-inside: avoid; }
+.diamonds li::before { top: 1.6mm; font-size: 5pt; }
+.facts { grid-template-columns: 18mm 1fr; gap: 0.6mm 4mm; }
+.facts dt { padding-top: 0.6mm; }
+.facts dt, .facts dd { break-inside: avoid; }
+
+/* ---- Contact: plain links, not pill buttons ---- */
+.contact-links { display: block; margin: 1.5mm 0 0; }
+.contact-links li { margin: 0 0 0.5mm; }
+.contact-links a {
+  display: inline;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: none;
+  color: var(--text);
+  font-size: 10pt;
+}
+
+.site-footer { padding: 3mm 0 0; border-top: 0.5pt solid var(--rule); font-size: 6.5pt; }
+
+/* ---- Links: show where they go ---- */
+a { color: var(--text); text-decoration: none; }
+.more-links { gap: 0.5mm 5mm; }
+.more-links a { color: var(--text); }
+.more-links a::after { content: none; }   /* drop the screen-only arrow */
+
+a[href^="http"]::after,
+a[href^="mailto:"]::after,
+a[href^="pitches/"]::after,
+a[href^="projects/"]::after {
+  display: inline;
+  margin-left: 0;
+  transform: none;
+  font-family: var(--sans);
+  font-size: 7pt;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  color: #666;
+  overflow-wrap: anywhere;
+}
+a[href^="http"]::after { content: " (" attr(href) ")"; }
+a[href^="mailto:"]::after { content: " (" attr(href) ")"; }
+/* files on this site: print the full address so it still works on paper */
+a[href^="pitches/"]::after,
+a[href^="projects/"]::after { content: " (raynerchew.com/" attr(href) ")"; }
+
+h1, h2, h3 { break-after: avoid; }
+img { break-inside: avoid; }
