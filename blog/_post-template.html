@@ -84,7 +84,9 @@
 
     <main>
       <article>
-        <time class="label" datetime="2026-10-15">15 October 2026</time>
+        <p class="post-meta label">
+          <time datetime="2026-10-15">15 October 2026</time><span class="read-time" data-read-time hidden></span>
+        </p>
         <h1>Post title</h1>
 
         <p>
@@ -102,6 +104,33 @@
           <li>One &lt;li&gt; per bullet</li>
         </ul>
 
+        <!-- TEMPLATE EXAMPLES (below, up to the "All writing" link): delete or replace these in a real post.
+             They are here so you can see how each kind of block looks. -->
+        <h3>Template example: a smaller heading</h3>
+        <p>Template example: use &lt;h3&gt; for a sub-point inside a section, and &lt;ol&gt; for numbered steps.</p>
+
+        <ol>
+          <li>Template example: first step</li>
+          <li>Template example: second step</li>
+        </ol>
+
+        <p>Template example: wrap short bits of code in &lt;code&gt;, like <code>git push</code>. Longer snippets go in &lt;pre&gt;&lt;code&gt;:</p>
+
+<pre><code>// Template example
+function hello(name) {
+  return "Hello, " + name;
+}</code></pre>
+
+        <figure>
+          <img src="../images/og.jpg" alt="Template example image" width="1200" height="630" loading="lazy">
+          <figcaption>Template example: a caption sits under the image in a &lt;figcaption&gt;.</figcaption>
+        </figure>
+
+        <hr>
+
+        <p>Template example: an &lt;hr&gt; (above) draws a small brass ornament to mark a pause between parts of a post.</p>
+        <!-- END OF TEMPLATE EXAMPLES -->
+
         <p class="label"><a href="./">← All writing</a></p>
       </article>
     </main>
@@ -111,5 +140,16 @@
       <a href="../">Home</a>
     </footer>
   </div>
+
+  <!-- Reading time: counts the words in the post (about 220 a minute) and shows "· 3 min read" next to the date -->
+  <script>
+    (function () {
+      var article = document.querySelector('article'), out = document.querySelector('[data-read-time]');
+      if (!article || !out) return;
+      var words = (article.innerText || article.textContent).trim().split(/\s+/).length;
+      out.textContent = '\u00b7 ' + Math.max(1, Math.round(words / 220)) + ' min read';
+      out.hidden = false;
+    })();
+  </script>
 </body>
 </html>
