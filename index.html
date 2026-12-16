@@ -150,7 +150,10 @@
       <section class="section with-photo" id="about">
         <div class="label"><span class="num">01</span>Who I am</div>
         <!-- "alt" text describes the photo for screen readers and search engines -->
-        <img class="portrait" src="images/rayner.jpg" alt="Rayner Chew outside the Radcliffe Camera, Oxford" width="800" height="1108" decoding="async">
+        <picture>
+          <source type="image/webp" srcset="images/rayner-480.webp 480w, images/rayner-800.webp 800w" sizes="(max-width: 760px) 22rem, 22vw">
+          <img class="portrait" src="images/rayner.jpg" alt="Rayner Chew outside the Radcliffe Camera, Oxford" width="800" height="1108" decoding="async">
+        </picture>
         <div class="content">
           <p>
             I'm in my final year reading Economics &amp; Management at Hertford College,
