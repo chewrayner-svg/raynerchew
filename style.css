@@ -694,16 +694,127 @@ strong { color: var(--text); font-weight: 500; }
 }
 
 /* ---- 10. Blog post page ----------------------------------- */
-article { max-width: 40rem; margin: 0 auto; padding: 3rem 0; }
+/* A comfortable reading column: about 65 characters a line, larger text, generous spacing */
+article {
+  max-width: 65ch;
+  margin: 0 auto;
+  padding: 3.5rem 0 3rem;
+  font-size: clamp(1.125rem, 1.05rem + 0.3vw, 1.25rem);
+  line-height: 1.75;
+  text-rendering: optimizeLegibility;
+  font-kerning: normal;
+  hanging-punctuation: first;
+}
+article > * { overflow-wrap: break-word; }
+article p { margin: 0 0 1.4em; }
+
+/* date · reading time */
+.post-meta { margin: 0; display: flex; flex-wrap: wrap; gap: 0 0.6em; }
+.post-meta time { color: var(--brass); }
+
 article h1 {
   font-weight: 400;
-  font-size: clamp(2rem, 5vw, 2.75rem);
-  line-height: 1.15;
+  font-size: clamp(2.1rem, 5vw, 3rem);
+  line-height: 1.12;
+  letter-spacing: -0.012em;
   color: var(--text);
-  margin: 0.75rem 0 2rem;
+  margin: 0.75rem 0 2.25rem;
+  text-wrap: balance;
 }
-article h2 { font-weight: 500; color: var(--text); margin: 2.5rem 0 0.75rem; }
-article blockquote { margin: 1.5rem 0; padding-left: 1.25rem; border-left: 2px solid var(--brass); font-style: italic; }
+article h2, article h3 { color: var(--text); text-wrap: balance; }
+article h2 {
+  font-weight: 500;
+  font-size: 1.55em;
+  line-height: 1.25;
+  letter-spacing: -0.008em;
+  margin: 2.4em 0 0.6em;
+}
+article h3 {
+  font-weight: 500;
+  font-size: 1.2em;
+  line-height: 1.35;
+  margin: 2em 0 0.5em;
+}
+article h2 + p, article h3 + p { margin-top: 0; }
+
+/* links in the text: thin underline that firms up on hover */
+article p a, article li a, article figcaption a { text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+article p a:hover, article li a:hover { text-decoration-thickness: 2px; }
+
+/* lists: brass markers, a little air between items */
+article ul, article ol { margin: 0 0 1.4em; padding-left: 1.4em; }
+article li { margin: 0.35em 0; padding-left: 0.25em; }
+article li::marker { color: var(--brass); }
+article ol li::marker { font-family: var(--sans); font-size: 0.85em; font-weight: 500; }
+
+/* quotes: brass rule on the left, a touch larger and in italic */
+article blockquote {
+  margin: 2em 0;
+  padding: 0.1em 0 0.1em 1.4em;
+  border-left: 2px solid var(--brass);
+  font-style: italic;
+  font-size: 1.1em;
+  line-height: 1.6;
+  color: var(--text);
+}
+article blockquote p:last-child { margin-bottom: 0; }
+
+/* code: small inline chips, and quiet boxed blocks that scroll sideways if long */
+article code, article pre {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 0.82em;
+}
+article :not(pre) > code {
+  padding: 0.12em 0.38em;
+  border-radius: 5px;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  color: var(--text);
+}
+article pre {
+  margin: 1.8em 0;
+  padding: 1.1em 1.25em;
+  overflow-x: auto;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  line-height: 1.6;
+  color: var(--text);
+  tab-size: 2;
+}
+article pre code { font-size: 1em; }
+
+/* images with captions */
+article figure { margin: 2.2em 0; }
+article figure img { width: 100%; border-radius: var(--radius); box-shadow: var(--shadow); }
+article figcaption {
+  margin-top: 0.8em;
+  font-family: var(--sans);
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* <hr>: a small brass ornament (three dots) instead of a full line */
+article hr {
+  border: 0;
+  height: auto;
+  margin: 2.6em 0;
+  text-align: center;
+  overflow: visible;
+}
+article hr::after {
+  content: "\2022\2003\2022\2003\2022";
+  color: var(--brass);
+  font-size: 0.8em;
+  letter-spacing: 0;
+}
+
+/* the "All writing" link at the end, set apart from the text */
+article > p.label:last-child { margin: 3rem 0 0; padding-top: 1.5rem; border-top: 1px solid var(--rule); }
+article > p.label:last-child a { text-decoration: none; }
+article > p.label:last-child a:hover { color: var(--text); }
 
 /* ---- 11. Footer ------------------------------------------- */
 .site-footer {
