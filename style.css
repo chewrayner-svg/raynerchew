@@ -190,6 +190,13 @@ strong { color: var(--text); font-weight: 500; }
   :root:not([data-theme="light"]) .theme-toggle .icon-moon { opacity: 0; transform: rotate(90deg) scale(0.6); }
 }
 
+/* Theme switch reveal: the inline script grows the new theme as a circle from the
+   toggle (View Transitions API). Turn off the default crossfade so only the circle moves. */
+::view-transition-old(root),
+::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-old(root) { z-index: 0; }
+::view-transition-new(root) { z-index: 1; }
+
 /* The brass line under the section you are reading (positioned by main.js).
    It is a 1px bar stretched with scaleX, so moving it never triggers layout. */
 .nav-indicator {

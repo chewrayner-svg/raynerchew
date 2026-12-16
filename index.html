@@ -18,12 +18,29 @@
       }
       document.addEventListener('DOMContentLoaded', sync);
       sys.addEventListener('change', sync);
+      var vt = null;
       document.addEventListener('click', function (e) {
         if (!e.target.closest || !e.target.closest('.theme-toggle')) return;
         var next = isDark() ? 'light' : 'dark';
-        root.setAttribute('data-theme', next);
-        try { localStorage.setItem('theme', next); } catch (err) {}
-        sync();
+        function apply() {
+          root.setAttribute('data-theme', next);
+          try { localStorage.setItem('theme', next); } catch (err) {}
+          sync();
+        }
+        // Where supported, reveal the new theme as a circle growing out of the button
+        if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return apply();
+        if (vt) vt.skipTransition();
+        var r = e.target.closest('.theme-toggle').getBoundingClientRect();
+        var x = r.left + r.width / 2, y = r.top + r.height / 2;
+        var end = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+        var t = vt = document.startViewTransition(apply);
+        t.ready.then(function () {
+          document.documentElement.animate(
+            { clipPath: ['circle(0px at ' + x + 'px ' + y + 'px)', 'circle(' + end + 'px at ' + x + 'px ' + y + 'px)'] },
+            { duration: 450, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', pseudoElement: '::view-transition-new(root)' }
+          );
+        }).catch(function () {});
+        t.finished.then(function () { if (vt === t) vt = null; }, function () { if (vt === t) vt = null; });
       });
     })();
   </script>
