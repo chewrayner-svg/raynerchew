@@ -389,6 +389,24 @@ strong { color: var(--text); font-weight: 500; }
 }
 
 .updated { margin-top: 0.5rem; }
+/* "Last updated" reads as live: a small accent dot, with a soft ring pulsing out of it */
+.updated { position: relative; display: inline-flex; align-items: center; gap: 0.5rem; }
+.updated::before,
+.updated::after {
+  content: ""; width: 6px; height: 6px; border-radius: 50%;
+  background: var(--accent); flex: none;
+}
+.updated::after {
+  position: absolute; left: 0; top: calc(50% - 3px);
+  opacity: 0; pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .updated::after { animation: updated-ping 2.4s cubic-bezier(0.23, 1, 0.32, 1) infinite; }
+}
+@keyframes updated-ping {
+  from { transform: scale(1); opacity: 0.5; }
+  to   { transform: scale(2.4); opacity: 0; }
+}
 
 /* About section: label | text | photo */
 .section.with-photo { grid-template-columns: 1fr 1.55fr 1.05fr; }
