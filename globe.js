@@ -94,6 +94,71 @@ const dotMaterial = (color, size, opacity = 1) => new THREE.ShaderMaterial({
     }`,
 });
 
+// The travelling light and its tail: each point carries a fade (1 at the head),
+// which shrinks it and lowers its opacity
+const trailMaterial = (color, size) => new THREE.ShaderMaterial({
+  transparent: true,
+  depthWrite: false,
+  uniforms: { uColor: { value: color }, uSize: { value: size } },
+  vertexShader: `
+    uniform float uSize;
+    attribute float aFade;
+    varying float vFacing;
+    varying float vFade;
+    void main() {
+      vec4 mv = modelViewMatrix * vec4(position, 1.0);
+      vFacing = dot(normalize(normalMatrix * position), normalize(-mv.xyz));
+      vFade = aFade;
+      gl_PointSize = uSize * (0.45 + 0.55 * aFade);
+      gl_Position = projectionMatrix * mv;
+    }`,
+  fragmentShader: `
+    uniform vec3 uColor;
+    varying float vFacing;
+    varying float vFade;
+    void main() {
+      float d = length(gl_PointCoord - 0.5);
+      if (d > 0.5) discard;
+      float edge = smoothstep(0.5, 0.35, d);
+      float depth = smoothstep(0.0, 0.55, vFacing) * 0.9 + 0.1;
+      gl_FragColor = vec4(uColor, edge * depth * vFade);
+    }`,
+});
+
+// A soft ring that swells out from each city marker and fades, on a loop
+const RING_PERIOD = 2.4;   // seconds
+const ringMaterial = (color, size) => new THREE.ShaderMaterial({
+  transparent: true,
+  depthWrite: false,
+  uniforms: { uColor: { value: color }, uSize: { value: size }, uTime: { value: 0 } },
+  vertexShader: `
+    uniform float uSize;
+    uniform float uTime;
+    attribute float aOffset;
+    varying float vFacing;
+    varying float vLife;
+    void main() {
+      vec4 mv = modelViewMatrix * vec4(position, 1.0);
+      vFacing = dot(normalize(normalMatrix * position), normalize(-mv.xyz));
+      vLife = fract(uTime / ${RING_PERIOD.toFixed(1)} + aOffset);
+      float grow = 1.0 - pow(1.0 - vLife, 3.0);              // ease-out: quick swell, slow finish
+      gl_PointSize = uSize * (1.0 + 1.5 * grow);
+      gl_Position = projectionMatrix * mv;
+    }`,
+  fragmentShader: `
+    uniform vec3 uColor;
+    varying float vFacing;
+    varying float vLife;
+    void main() {
+      float d = length(gl_PointCoord - 0.5);
+      if (d > 0.5) discard;
+      float ring = smoothstep(0.5, 0.44, d) * smoothstep(0.28, 0.42, d);
+      float depth = smoothstep(0.15, 0.6, vFacing);
+      float fade = pow(1.0 - vLife, 1.6) * 0.75;
+      gl_FragColor = vec4(uColor, ring * depth * fade);
+    }`,
+});
+
 async function init() {
   if (!host) return;
   let renderer;
@@ -125,14 +190,18 @@ async function init() {
   globe.add(disc);
 
   // Arcs, each drawn in on load
+  const TAIL = [1, 0.62, 0.38, 0.2, 0.09];   // head first, then the tail
+  const TAIL_GAP = 1.8;                       // arc segments between tail points
   const arcs = ROUTES.map(([a, b]) => {
     const pts = arcPoints(PLACES[a], PLACES[b]);
     const geo = new THREE.BufferGeometry().setFromPoints(pts);
     const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: cssColor('--brass'), transparent: true, opacity: 0.95 }));
     geo.setDrawRange(0, 0);
     globe.add(line);
-    // a small travelling light along the arc
-    const pulse = new THREE.Points(new THREE.BufferGeometry().setFromPoints([pts[0]]), dotMaterial(cssColor('--brass'), 5 * dpr));
+    // a small travelling light along the arc, with a short fading tail behind it
+    const pulseGeo = new THREE.BufferGeometry().setFromPoints(TAIL.map(() => pts[0]));
+    pulseGeo.setAttribute('aFade', new THREE.Float32BufferAttribute(TAIL, 1));
+    const pulse = new THREE.Points(pulseGeo, trailMaterial(cssColor('--brass'), 5 * dpr));
     globe.add(pulse);
     return { pts, geo, line, pulse };
   });
@@ -140,6 +209,13 @@ async function init() {
   // City markers
   const markerPts = PLACES.map(p => toVec(p.lat, p.lon, 1.005));
   const markerMat = dotMaterial(cssColor('--accent'), 7 * dpr);
+  // rings go in first so they draw beneath the markers; staggered so they don't pulse in unison
+  const ringGeo = new THREE.BufferGeometry().setFromPoints(markerPts);
+  ringGeo.setAttribute('aOffset', new THREE.Float32BufferAttribute(PLACES.map((_, i) => -i / PLACES.length), 1));
+  const ringMat = ringMaterial(cssColor('--accent'), 7 * dpr);
+  const rings = new THREE.Points(ringGeo, ringMat);
+  rings.visible = false;
+  globe.add(rings);
   globe.add(new THREE.Points(new THREE.BufferGeometry().setFromPoints(markerPts), markerMat));
 
   // HTML labels that follow the markers
@@ -155,6 +231,7 @@ async function init() {
     landMat.uniforms.uColor.value = cssColor('--muted');
     seaMat.uniforms.uColor.value = cssColor('--muted');
     markerMat.uniforms.uColor.value = cssColor('--accent');
+    ringMat.uniforms.uColor.value = cssColor('--accent');
     disc.material.color = cssColor('--bg');
     arcs.forEach(a => { a.line.material.color = cssColor('--brass'); a.pulse.material.uniforms.uColor.value = cssColor('--brass'); });
   }
@@ -207,7 +284,7 @@ async function init() {
 
   // Render loop: only runs while the globe is on screen and the tab is visible
   let visible = true, running = false, last = 0, intro = 0;
-  const v = new THREE.Vector3(), camDir = new THREE.Vector3();
+  const v = new THREE.Vector3(), camDir = new THREE.Vector3(), tmp = new THREE.Vector3();
   const ease = x => 1 - Math.pow(1 - x, 3);
 
   function frame(now) {
@@ -241,11 +318,21 @@ async function init() {
       const n = Math.round(ease(local) * a.pts.length);
       a.geo.setDrawRange(0, n);
       const phase = ((t * 0.22 + i * 0.5) % 1);
-      const p = a.pts[Math.floor(phase * (a.pts.length - 1))];
-      a.pulse.geometry.attributes.position.setXYZ(0, p.x, p.y, p.z);
-      a.pulse.geometry.attributes.position.needsUpdate = true;
+      const head = phase * (a.pts.length - 1), pos = a.pulse.geometry.attributes.position;
+      TAIL.forEach((_, k) => {
+        // interpolate between arc points so the light glides rather than steps;
+        // tail points not yet emitted hide under the head instead of piling up on the city
+        const back = head - k * TAIL_GAP, f = back < 0 ? head : back, j = Math.floor(f);
+        tmp.copy(a.pts[j]).lerp(a.pts[Math.min(j + 1, a.pts.length - 1)], f - j);
+        pos.setXYZ(k, tmp.x, tmp.y, tmp.z);
+      });
+      pos.needsUpdate = true;
       a.pulse.visible = !still && local >= 1;
     });
+
+    // marker rings: swell in once the intro has settled; never under reduced motion
+    ringMat.uniforms.uTime.value = t;
+    rings.visible = !still && intro >= 1;
 
     renderer.render(scene, camera);
 
