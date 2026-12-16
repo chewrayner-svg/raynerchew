@@ -339,6 +339,31 @@ strong { color: var(--text); font-weight: 500; }
 .interests + .interests { margin-top: 0.75rem; }
 .interests .label { font-style: normal; margin-right: 0.5rem; min-width: 7.5rem; }
 .interests .sep { color: var(--brass-text); font-style: normal; }
+/* Hover: a thin brass underline draws in under a word, left to right */
+.interests > span:not(.label):not(.sep) { position: relative; display: inline-block; }
+.interests > span:not(.label):not(.sep)::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -0.1em;
+  height: 1px;
+  background: var(--brass);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 150ms ease;
+  pointer-events: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .interests > span:not(.label):not(.sep):hover::after {
+    transform: scaleX(1);
+    transition: transform 250ms var(--ease-out);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .interests > span:not(.label):not(.sep)::after,
+  .interests > span:not(.label):not(.sep):hover::after { transition: none; }
+}
 
 /* ---- 5. Numbered sections --------------------------------- */
 /* Each section = a label column on the left, content on the right */
