@@ -85,6 +85,25 @@
   // keyboard users tabbing into the menu always see it
   if (header) header.addEventListener('focusin', function () { header.classList.remove('is-tucked'); });
 
+  // ---- 2b. Cards: a soft spotlight that follows the mouse --------------
+  // Sets --mx/--my (px) on the hovered card only; style.css section 6 draws the glow.
+  // Real mice only, and never for visitors who prefer reduced motion.
+  if (!reduce && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    document.querySelectorAll('.cards').forEach(function (list) {
+      list.classList.add('has-spotlight');
+      list.querySelectorAll(':scope > .card').forEach(function (card) {
+        function follow(e) {
+          if (e.pointerType !== 'mouse') return;
+          var r = card.getBoundingClientRect();
+          card.style.setProperty('--mx', Math.round(e.clientX - r.left) + 'px');
+          card.style.setProperty('--my', Math.round(e.clientY - r.top) + 'px');
+        }
+        card.addEventListener('pointerenter', follow);
+        card.addEventListener('pointermove', follow);
+      });
+    });
+  }
+
   // ---- 3. Menu: underline the section you are reading ----------------
   var nav = document.querySelector('.site-header nav');
   if (!nav || !('IntersectionObserver' in window)) return;

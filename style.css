@@ -296,6 +296,43 @@ strong { color: var(--text); font-weight: 500; }
 .card p { font-size: 1rem; line-height: 1.6; margin: 0 0 1rem; }
 .card .more { margin-top: auto; }
 
+/* Cursor spotlight + brass top line (mouse only; main.js sets --mx/--my and .has-spotlight) */
+.card {
+  position: relative;
+  isolation: isolate;    /* the glow sits above the card background but below its text */
+  --glow: rgb(31 78 121 / 0.07);      /* Oxford blue, barely there */
+}
+@media (prefers-color-scheme: dark) {
+  .card { --glow: rgb(210 174 116 / 0.09); }   /* brass on the dark page */
+}
+.card::before,
+.card::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+.card::before {
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(18rem circle at var(--mx, 50%) var(--my, 50%), var(--glow), transparent 70%);
+}
+/* the top edge warms to brass: a brass top border on an overlay, faded in (the corner curves taper naturally) */
+.card::after {
+  inset: -1px;
+  border: 1px solid transparent;
+  border-top-color: var(--brass);
+  border-radius: inherit;
+}
+@media (hover: hover) and (pointer: fine) {
+  .card:hover::after { opacity: 1; }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .has-spotlight > .card:hover::before { opacity: 1; }
+}
+
 /* ---- 7. Timeline (record + education) --------------------- */
 .timeline { list-style: none; padding: 0; margin: 0; }
 .timeline > li {
