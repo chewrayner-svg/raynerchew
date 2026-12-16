@@ -364,6 +364,36 @@ strong { color: var(--text); font-weight: 500; }
   box-shadow: var(--shadow);
 }
 
+/* ---- 5b. Section anchor links ---------------------------- */
+/* A small "#" after each section label (added by anchors.js) that copies a
+   shareable link. Always visible on touch; on fine pointers it appears when
+   the label row is hovered, and always when it has keyboard focus. */
+.anchor-link {
+  display: inline-block;
+  margin-left: 0.5rem;
+  padding: 0 0.2rem;
+  color: var(--muted);
+  text-decoration: none;
+  border-radius: 3px;
+}
+.anchor-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) {
+  .anchor-link {
+    opacity: 0;
+    transform: translateX(2px);
+    transition: opacity 150ms ease, transform 150ms var(--ease-out), color 150ms ease;
+  }
+  .section > .label:hover .anchor-link,
+  .anchor-link:focus-visible {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  .anchor-link:hover { color: var(--brass); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .anchor-link { transform: none !important; }
+}
+
 /* ---- 6. Cards (ventures) ---------------------------------- */
 .cards {
   display: grid;
