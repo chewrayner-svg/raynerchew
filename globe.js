@@ -252,9 +252,15 @@ async function init() {
     ringMat.uniforms.uColor.value = cssColor('--accent');
     disc.material.color = cssColor('--bg');
     arcs.forEach(a => { a.pulse.material.uniforms.uColor.value = cssColor('--brass'); });
-    arcBase.copy(cssColor('--brass')); arcLit.copy(cssColor('--accent'));
+    arcBase.copy(cssColor('--brass')); arcLit.copy(litColor());
   }
-  const arcBase = cssColor('--brass'), arcLit = cssColor('--accent');
+  // A hovered arc deepens: towards Oxford blue on dark backgrounds, towards a richer brass on light
+  // ones (mixing brass with blue on ivory turns a muddy grey).
+  function litColor() {
+    const bg = cssColor('--bg');
+    return (bg.r + bg.g + bg.b) / 3 < 0.5 ? cssColor('--accent') : cssColor('--brass-text');
+  }
+  const arcBase = cssColor('--brass'), arcLit = litColor();
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { applyTheme(); requestRender(); });
   // ...and when the visitor flips the light/dark toggle in the header (it sets data-theme on <html>)
   new MutationObserver(() => { applyTheme(); requestRender(); })
@@ -351,7 +357,7 @@ async function init() {
       const lit = Math.max(focus[a], focus[b]);                 // this arc touches the hovered city
       const dim = Math.max(...focus) - lit;                      // another city is hovered
       const mat = arcs[i].line.material;
-      mat.color.copy(arcBase).lerp(arcLit, lit * 0.6);
+      mat.color.copy(arcBase).lerp(arcLit, lit * 0.8);
       mat.opacity = 0.95 + 0.05 * lit - 0.5 * dim;
       arcs[i].pulse.material.uniforms.uOpacity.value = 1 - 0.6 * dim;
     });

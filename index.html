@@ -110,7 +110,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet">
 
   <!-- "?v=2" is a version tag: bump it whenever style.css changes so visitors get the new file straight away -->
-  <link rel="stylesheet" href="style.css?v=10">
+  <link rel="stylesheet" href="style.css?v=11">
   <link rel="stylesheet" href="print.css?v=1" media="print">
 </head>
 <body>
@@ -573,7 +573,7 @@
       var host = document.querySelector('.hero-globe');
       if (!host) return;
       function start() {
-        import('./globe.js?v=2').catch(function () { host.classList.add('is-off'); });
+        import('./globe.js?v=3').catch(function () { host.classList.add('is-off'); });
       }
       function whenIdle() {
         if ('requestIdleCallback' in window) requestIdleCallback(start, { timeout: 2000 });
