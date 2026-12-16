@@ -333,6 +333,8 @@ strong { color: var(--text); font-weight: 500; }
 /* About section: label | text | photo */
 .section.with-photo { grid-template-columns: 1fr 1.55fr 1.05fr; }
 .section.with-photo .portrait { grid-column: 3; grid-row: 1; }
+/* the <picture> wrapper adds no box, so the <img> stays the grid item */
+.section.with-photo picture { display: contents; }
 .section.with-photo .content { grid-column: 2; grid-row: 1; }
 .portrait {
   width: 100%;
