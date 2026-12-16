@@ -25,6 +25,8 @@
   <!-- Fonts from Google Fonts: Newsreader (serif, for reading) + Inter (for labels) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- The globe's 3D library (Three.js) comes from jsDelivr: warm up that connection early -->
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet">
 
   <!-- "?v=2" is a version tag: bump it whenever style.css changes so visitors get the new file straight away -->
@@ -79,7 +81,7 @@
       <section class="section with-photo" id="about">
         <div class="label"><span class="num">01</span>Who I am</div>
         <!-- "alt" text describes the photo for screen readers and search engines -->
-        <img class="portrait" src="images/rayner.jpg" alt="Rayner Chew outside the Radcliffe Camera, Oxford" width="800" height="1108">
+        <img class="portrait" src="images/rayner.jpg" alt="Rayner Chew outside the Radcliffe Camera, Oxford" width="800" height="1108" decoding="async">
         <div class="content">
           <p>
             I'm in my final year reading Economics &amp; Management at Hertford College,
@@ -389,6 +391,21 @@
     });
   </script>
   <script src="main.js?v=2" defer></script>
-  <script type="module" src="globe.js?v=1"></script>
+  <!-- The globe is a nice-to-have: load it only once the page has finished loading and the browser is idle, so it never slows the first paint -->
+  <script>
+    (function () {
+      var host = document.querySelector('.hero-globe');
+      if (!host) return;
+      function start() {
+        import('./globe.js?v=1').catch(function () { host.classList.add('is-off'); });
+      }
+      function whenIdle() {
+        if ('requestIdleCallback' in window) requestIdleCallback(start, { timeout: 2000 });
+        else setTimeout(start, 200);
+      }
+      if (document.readyState === 'complete') whenIdle();
+      else window.addEventListener('load', whenIdle, { once: true });
+    })();
+  </script>
 </body>
 </html>
