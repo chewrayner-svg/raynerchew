@@ -693,6 +693,16 @@ strong { color: var(--text); font-weight: 500; }
   top: 0.95rem;
   font-size: 0.6rem;
   color: var(--brass-text);
+  transform-origin: 50% 55%;
+  transition: transform 200ms var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .diamonds li { transition: border-color 200ms ease; }
+  .diamonds li:hover { border-bottom-color: color-mix(in srgb, var(--brass) 55%, var(--rule)); }
+  .diamonds li:hover::before { transform: rotate(45deg) scale(1.25); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .diamonds li, .diamonds li::before { transition: none; }
 }
 
 .post-list { list-style: none; padding: 0; margin: 0; }
