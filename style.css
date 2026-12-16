@@ -23,9 +23,10 @@
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);  /* things moving across the screen */
 }
 
-/* Dark mode: kicks in automatically if the visitor's device is set to dark */
+/* Dark mode: kicks in automatically if the visitor's device is set to dark,
+   unless they picked light with the header toggle (which sets data-theme on <html>) */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --bg: #0f141c;
     --surface: #161d28;
     --text: #f1ede4;
@@ -35,7 +36,21 @@
     --accent: #9cc0ea;
     --brass: #d2ae74;
     --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px rgb(0 0 0 / 0.25);
+    color-scheme: dark;
   }
+}
+/* ...and the same colours when they pick dark with the toggle */
+:root[data-theme="dark"] {
+  --bg: #0f141c;
+  --surface: #161d28;
+  --text: #f1ede4;
+  --body: #c9c7c0;
+  --muted: #8b8f98;
+  --rule: #262e3b;
+  --accent: #9cc0ea;
+  --brass: #d2ae74;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px rgb(0 0 0 / 0.25);
+  color-scheme: dark;
 }
 
 /* ---- 2. Base ---------------------------------------------- */
@@ -137,6 +152,43 @@ strong { color: var(--text); font-weight: 500; }
 .site-header nav { position: relative; display: flex; flex-wrap: wrap; gap: 0.4rem 1.5rem; }
 .site-header nav a { color: var(--muted); text-decoration: none; }
 .site-header nav a:hover, .site-header nav a.is-current { color: var(--text); }
+
+/* Light/dark toggle: a small round button at the end of the header.
+   Both icons sit in the same spot; the one not in use is faded and turned away. */
+.site-header nav { margin-left: auto; }
+.theme-toggle {
+  display: inline-grid;
+  place-items: center;
+  width: 2.25rem; height: 2.25rem;
+  margin-left: -0.75rem;          /* sit a little closer to the menu than the usual gap */
+  padding: 0;
+  border: 1px solid var(--rule);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 160ms var(--ease-out), color 200ms ease, border-color 200ms ease;
+}
+.theme-toggle:active { transform: scale(0.95); }
+.theme-toggle:focus-visible { border-radius: 50%; }
+@media (hover: hover) and (pointer: fine) {
+  .theme-toggle:hover { color: var(--text); border-color: var(--muted); }
+}
+.theme-toggle svg {
+  grid-area: 1 / 1;
+  width: 1.05rem; height: 1.05rem;
+  fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
+  transition: transform 200ms var(--ease-out), opacity 150ms ease;
+}
+.theme-toggle .icon-sun { opacity: 0; transform: rotate(-90deg) scale(0.6); }
+/* In dark mode show the sun (tap to go light); in light mode the moon */
+:root[data-theme="dark"] .theme-toggle .icon-sun { opacity: 1; transform: none; }
+:root[data-theme="dark"] .theme-toggle .icon-moon { opacity: 0; transform: rotate(90deg) scale(0.6); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .theme-toggle .icon-sun { opacity: 1; transform: none; }
+  :root:not([data-theme="light"]) .theme-toggle .icon-moon { opacity: 0; transform: rotate(90deg) scale(0.6); }
+}
 
 /* The brass line under the section you are reading (positioned by main.js).
    It is a 1px bar stretched with scaleX, so moving it never triggers layout. */
@@ -680,7 +732,8 @@ article blockquote { margin: 1.5rem 0; padding-left: 1.25rem; border-left: 2px s
   .facts dt { padding-top: 0; }
   .facts dd { margin-bottom: 0.75rem; }
   .post-list li { grid-template-columns: 1fr; gap: 0.15rem; }
-  .site-header nav { gap: 0.4rem 1.1rem; }
+  .site-header nav { gap: 0.4rem 1.1rem; order: 2; margin-left: 0; }
+  .theme-toggle { order: 1; margin: -0.5rem 0; }   /* phones: toggle sits beside the name (without making the header taller), menu on the line below */
   .nav-indicator { display: none; }   /* the menu wraps onto two lines on phones */
   /* on phones the two-line header slides away while reading, and back on scrolling up */
   .site-header { transition: transform 280ms var(--ease-out); }
@@ -700,4 +753,5 @@ article blockquote { margin: 1.5rem 0; padding-left: 1.25rem; border-left: 2px s
   .reveal-clip.is-in { opacity: 1; transition: opacity 300ms ease; }
   .card:hover, .pitch-card:hover, .contact-links a:active, .carousel-btn:active:not(:disabled) { transform: none; }
   .nav-indicator { transition: opacity 200ms ease; }
+  .theme-toggle:active, .theme-toggle svg { transform: none !important; }
 }

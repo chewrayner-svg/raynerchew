@@ -236,6 +236,9 @@ async function init() {
     arcs.forEach(a => { a.line.material.color = cssColor('--brass'); a.pulse.material.uniforms.uColor.value = cssColor('--brass'); });
   }
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { applyTheme(); requestRender(); });
+  // ...and when the visitor flips the light/dark toggle in the header (it sets data-theme on <html>)
+  new MutationObserver(() => { applyTheme(); requestRender(); })
+    .observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
   // Size
   let size = 1;
