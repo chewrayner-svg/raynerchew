@@ -373,6 +373,31 @@ strong { color: var(--text); font-weight: 500; }
 .carousel.at-start { --fade-l: 0px; }
 .carousel.at-end { --fade-r: 0px; }
 .carousel:focus-visible { -webkit-mask-image: none; mask-image: none; }   /* don't hide the focus ring */
+/* Mouse click-and-drag (wired up in the inline script); snap is paused mid-drag */
+@media (hover: hover) and (pointer: fine) {
+  .carousel { cursor: grab; }
+  .carousel.is-dragging { cursor: grabbing; user-select: none; -webkit-user-select: none; }
+  .carousel.is-dragging a { cursor: grabbing; }
+}
+.carousel.is-dragging, .carousel.is-settling { scroll-snap-type: none; }
+.carousel.is-dragging { scroll-behavior: auto; }
+.carousel.is-dragging .pitch-card { pointer-events: none; }
+/* Slim brass progress bar under the row */
+.carousel-progress {
+  height: 2px;
+  margin-top: -0.25rem;
+  background: var(--rule);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.carousel-progress-fill {
+  display: block;
+  height: 100%;
+  background: var(--brass);
+  transform: scaleX(0);
+  transform-origin: left center;
+  will-change: transform;
+}
 .pitch-card {
   scroll-snap-align: start;
   background: var(--surface);
