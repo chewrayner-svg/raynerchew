@@ -22,6 +22,16 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet">
   <!-- "../" means "go up one folder", because this page lives inside blog/ -->
   <link rel="stylesheet" href="../style.css?v=6">
+  <style>
+    /* "First posts coming soon." drifts up gently as the page opens */
+    @keyframes empty-rise { from { opacity: 0; transform: translateY(8px); } }
+    .empty { animation: empty-rise 700ms cubic-bezier(0.23, 1, 0.32, 1) 250ms both; }
+    /* Less motion wanted: a plain fade, no movement */
+    @media (prefers-reduced-motion: reduce) {
+      @keyframes empty-fade { from { opacity: 0; } }
+      .empty { animation: empty-fade 400ms ease 150ms both; }
+    }
+  </style>
 </head>
 <body>
   <header class="site-header">
